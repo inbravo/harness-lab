@@ -5,6 +5,14 @@ Caps three dimensions simultaneously: step count, wall-clock time, and an
 estimated token cost (proxy only — Ollama has no real cost, but the value is
 useful for relative comparisons and cloud-porting exercises).
 
+Call flow:
+    caller
+    └─ with BudgetEnforcer(max_steps, max_seconds, max_cost_usd) as budget
+          └─ __enter__()                     → records wall-clock start time
+          └─ budget.tick(pt, ct)             → increments steps + cost; raises BudgetExceeded if any cap hit
+          └─ budget.summary                  → {steps, elapsed_s, estimated_cost_usd}
+          └─ __exit__()                      → no-op (cleanup handled by caller)
+
 Usage:
     from _shared.budget import BudgetEnforcer, BudgetExceeded
     with BudgetEnforcer(max_steps=25) as budget:

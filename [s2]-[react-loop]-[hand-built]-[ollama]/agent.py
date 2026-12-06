@@ -10,6 +10,20 @@ Step     : S2
 Framework: hand-built (no LangChain / CrewAI)
 Backend  : Ollama (local)
 
+Call flow:
+    __main__
+    └─ run(alert, max_steps=25)
+          └─ with BudgetEnforcer(max_steps)
+          └─ for step in range(max_steps):                [ReAct loop]
+                └─ client.chat.completions.create(messages, tools=TOOLS)  → Ollama
+                └─ if "FINAL_ANSWER:" in content          → return result
+                └─ if tool_calls:
+                      └─ TOOL_DISPATCH[fn](args)
+                            └─ search_logs(keyword, limit)   → list[log dicts]
+                            └─ check_metrics(service)        → metric dict
+                └─ budget.tick(pt, ct)
+          └─ returns {steps, result, tools_called, budget}
+
 Usage:
     python agent.py
     python agent.py "ALERT: db-primary replication lag 45 minutes. Severity: P1."

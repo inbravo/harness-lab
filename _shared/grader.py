@@ -7,6 +7,18 @@ Four graders at increasing granularity:
   answer_grader         — does the agent's output overlap enough with the ground truth?
   trajectory_grader     — composite: all three layers must pass.
 
+Call flow:
+    caller (composite path)
+    └─ trajectory_grader(tool_calls, expected_tools, agent_output, ground_truth)
+          └─ tool_selection_grader(tool_calls, expected_tools) → {pass, called, expected, missing}
+          └─ answer_grader(agent_output, ground_truth)         → {pass, overlap_score, matched_keywords}
+          └─ returns {pass, tool_selection, answer}
+
+    caller (standalone)
+    └─ tool_selection_grader(tool_calls, expected_tools)         → {pass, called, expected, missing}
+    └─ argument_grader(tool_name, arguments_json, required_keys) → {pass, tool, args, missing_keys}
+    └─ answer_grader(agent_output, ground_truth)                 → {pass, overlap_score, matched_keywords}
+
 Usage:
     from _shared.grader import trajectory_grader
     result = trajectory_grader(

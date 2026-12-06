@@ -5,6 +5,12 @@ Ten incidents each in three categories: network, database, deployment.
 All records are deterministic (no random) so every example produces the same
 grading baselines regardless of the run order or machine.
 
+Call flow:
+    caller
+    └─ get_all()                      → INCIDENTS (all 30 dicts)
+    └─ get_by_category(category)      → filtered list (10 per category)
+    └─ get_by_id(incident_id)         → single incident dict or None
+
 Usage:
     from _shared.incident_generator import get_all, get_by_category, get_by_id
     incidents = get_all()

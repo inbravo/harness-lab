@@ -10,6 +10,27 @@ Step     : S1
 Framework: hand-built (no LangChain / CrewAI)
 Backend  : Ollama (local)
 
+Call flow:
+    __main__
+    └─ run(alert)
+          └─ with BudgetEnforcer(max_steps=10)
+                └─ step_classify(alert, budget)
+                      └─ _call("classify", …)        → LLM → {category, severity, service}
+                └─ step_symptoms(alert, c, budget)
+                      └─ _call("symptoms", …)        → LLM → {symptoms[], error_code}
+                └─ step_runbook(c, s, budget)
+                      └─ _call("runbook", …)         → LLM → {title, steps[]}
+                └─ step_draft(c, s, r, budget)
+                      └─ _call("draft", …)           → LLM → {root_cause, proposed_fix}
+                └─ step_report(alert, c, s, r, d, budget)
+                      └─ _call("report", …)          → LLM → "FINAL_ANSWER: …"
+
+    _call(step_name, system, user, budget)
+    └─ tracer.span(step_name)
+    └─ client.chat.completions.create(…)              → Ollama
+    └─ _parse_json(response_text)                     → dict or {"raw": text}
+    └─ budget.tick(pt, ct)
+
 Usage:
     python pipeline.py
     python pipeline.py "ALERT: db-primary replication lag 45 minutes. Severity: P1."

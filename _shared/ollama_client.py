@@ -4,10 +4,21 @@ ollama_client.py — OpenAI-compatible client factory pointed at a local Ollama 
 Reads connection settings from environment variables so examples can be run
 against any Ollama host without code changes.
 
+Call flow:
+    caller
+    └─ get_llm()                      → OpenAI(base_url=OLLAMA_BASE_URL, api_key="ollama")
+    └─ get_chat_llm()                 → ChatOllama(model=DEFAULT_MODEL, base_url=…)
+                                           [strips /v1 suffix from OLLAMA_BASE_URL]
+
 Usage:
-    from _shared.ollama_client import get_llm, DEFAULT_MODEL
+    from _shared.ollama_client import get_llm, get_chat_llm, DEFAULT_MODEL
+
+    # Raw OpenAI client (S1 fixed-pipeline, S2 ReAct loop)
     client = get_llm()
     response = client.chat.completions.create(model=DEFAULT_MODEL, messages=[...])
+
+    # LangChain ChatOllama (LangGraph examples — S1 dynamic-agent and above)
+    llm = get_chat_llm()
 """
 # ─────────────────────────────────────────────────────
 # Author   : Amit Dixit
@@ -37,3 +48,23 @@ def get_llm() -> OpenAI:
         Configured OpenAI client instance.
     """
     return OpenAI(base_url=OLLAMA_BASE_URL, api_key="ollama")
+
+
+def get_chat_llm():
+    """Return a LangChain ChatOllama instance for LangGraph examples.
+
+    Uses the native Ollama API (strips /v1 suffix from OLLAMA_BASE_URL).
+    Requires langchain-ollama: pip install langchain-ollama
+
+    Returns:
+        ChatOllama instance bound to DEFAULT_MODEL.
+    """
+    try:
+        from langchain_ollama import ChatOllama
+    except ImportError as exc:
+        raise ImportError(
+            "langchain-ollama is required for LangGraph examples. "
+            "Run: pip install langchain-ollama"
+        ) from exc
+    base_url = OLLAMA_BASE_URL.removesuffix("/v1")
+    return ChatOllama(model=DEFAULT_MODEL, base_url=base_url)

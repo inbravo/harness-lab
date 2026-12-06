@@ -6,6 +6,20 @@ loop, then prints a comparison table of LLM calls, tokens, elapsed time, and
 keyword-overlap quality score. Use --all to run all 30 incidents and print
 aggregate stats.
 
+Call flow:
+    __main__ (default — single alert)
+    └─ run_comparison(alert, ground_truth)
+          └─ s1.run(alert)                               → S1 fixed-pipeline result dict
+          └─ s2.run(alert)                               → S2 ReAct-loop result dict
+          └─ _extract_root_cause(result_text)            → FINAL_ANSWER line or first 120 chars
+          └─ answer_grader(output, ground_truth)         → {overlap_score}  [if ground_truth given]
+    └─ print_table(result)                               → formatted side-by-side metrics
+
+    __main__ (--all flag — 30 incidents)
+    └─ run_all()
+          └─ run_comparison(inc["alert"], inc["root_cause"])  × 30
+          └─ prints aggregate statistics
+
 Usage:
     python compare.py
     python compare.py "ALERT: db-primary replication lag 45 minutes. Severity: P1."

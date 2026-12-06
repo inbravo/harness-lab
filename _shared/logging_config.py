@@ -8,6 +8,14 @@ Console  : INFO and above   (key events only — not noisy during normal runs)
 All loggers are named under the "harness" hierarchy so they can be tuned or
 silenced together without touching the root logger.
 
+Call flow:
+    caller
+    └─ setup()                        [idempotent — safe to call multiple times]
+          └─ creates logs/ dir if missing
+          └─ configures "harness" root logger
+                └─ RotatingFileHandler → logs/harness-lab.log  (DEBUG+, 5 MB × 3)
+                └─ StreamHandler      → stderr                 (INFO+)
+
 Usage in any module:
     import logging_config, logging
     logging_config.setup()

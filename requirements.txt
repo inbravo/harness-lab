@@ -1,18 +1,27 @@
 # Core — all examples
 openai>=1.0.0
 
-# S3 — MCP server
-mcp>=1.0.0
+# S1 fixed-pipeline + S2 ReAct (hand-built, raw OpenAI client)
+# openai covers both — no extra deps
 
-# S4 — semantic memory
-chromadb>=0.5.0
-
-# S5 — multi-agent frameworks
+# S1 dynamic-agent + S5 multi-agent (LangGraph)
 langgraph>=0.2.0
 langchain>=0.3.0
-langchain-ollama>=0.2.0
-langchain-mcp-adapters>=0.1.0
+langchain-core>=0.3.0
+langchain-ollama>=0.2.0        # ChatOllama for LangGraph examples
+
+# S3 — MCP server (FastMCP bundled in mcp>=1.0; [cli] adds `mcp dev` inspector)
+mcp[cli]>=1.0.0
+
+# S4 — MCP client + semantic memory
+langchain-mcp-adapters>=0.1.0  # converts MCP tools → LangChain tools
+chromadb>=0.5.0                # vector store for semantic memory examples
+
+# S5 — multi-agent frameworks
 crewai>=0.80.0
 
 # S6 — evals
 pytest>=8.0.0
+
+# Dev / optional
+python-dotenv>=1.0.0           # load OLLAMA_BASE_URL etc from .env

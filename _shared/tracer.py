@@ -5,6 +5,14 @@ Writes one JSONL line per span when TRACE=1. Each line carries span_id,
 parent_id, name, start_ms, duration_ms, and any key/value pairs set via
 span.set(). Set TRACE_DIR to redirect output from the default "traces/" folder.
 
+Call flow:
+    caller
+    └─ Tracer(run_id)                 → binds output_path to TRACE_DIR/<run_id>.jsonl
+    └─ with tracer.span(name) as span
+          └─ Span.__init__()          → records start_ns, generates span_id
+          └─ span.set(key, value)     → accumulates metadata dict
+          └─ span._write(end_ns)      [on context exit] → appends JSONL line if TRACE=1
+
 Usage:
     TRACE=1 python pipeline.py
     # → traces/s1-fixed-pipeline.jsonl
