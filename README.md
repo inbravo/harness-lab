@@ -34,13 +34,24 @@ A well-built agent produces:
 A poorly-built agent calls tools in the wrong order, passes wrong parameters, or writes a vague answer that does not cite evidence. The benchmark measures which kind you have — and by how much.
 
 ```mermaid
-flowchart LR
-    A["P1 Alert"] --> C["classify_incident\nassign category + severity"]
-    C --> G["gather_evidence\nlogs + metrics"]
-    G --> R["lookup_runbook\nplaybook for this category"]
-    R -->|"deploy signal in logs?"| D["check_deploy_history\n(conditional)"]
-    R --> AN["FINAL_ANSWER\nroot cause · evidence · fix"]
+flowchart TD
+    A([P1 Alert])
+    A --> C
+
+    C["classify_incident\nassign category + severity"]
+    C --> G
+
+    G["gather_evidence\nlogs + metrics"]
+    G --> R
+
+    R["lookup_runbook\nplaybook for this category"]
+    R -->|deploy signal in logs?| D
+    R --> AN
+
+    D["check_deploy_history\nconditional"]
     D --> AN
+
+    AN(["FINAL_ANSWER\nroot cause · evidence · fix"])
 
     style A  fill:#666,stroke:#fff,color:#fff
     style C  fill:#4a7ab5,stroke:#fff,color:#fff
