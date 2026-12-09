@@ -330,7 +330,9 @@ def main() -> int:
         errors.append(f"probe not found: {probe}")
     if not server.exists() and not args.dry_run:
         errors.append(f"server not found: {server}")
-    if not args.dry_run and not os.getenv("ANTHROPIC_API_KEY"):
+    # API key check only applies to the Anthropic probe, not Ollama variants
+    _needs_anthropic = "ollama" not in probe.name.lower()
+    if not args.dry_run and _needs_anthropic and not os.getenv("ANTHROPIC_API_KEY"):
         errors.append("ANTHROPIC_API_KEY is not set (required for probe)")
 
     if errors:
