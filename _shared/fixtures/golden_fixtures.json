@@ -1,0 +1,625 @@
+[
+  {
+    "id": "FIX-001",
+    "service": "payment-api",
+    "incident_type": "oom_kill",
+    "layer": "canonical",
+    "alert": "ALERT: payment-api memory exhausted. Last exit code 137. Severity: P1.",
+    "_why_category_network": "No db_keywords or deploy_keywords in alert text — classify_incident defaults to 'network'",
+    "expected_classify_output": {
+      "category": "network",
+      "severity": "P1",
+      "affected_service": "payment-api",
+      "confidence": 0.9
+    },
+    "tool_sequence": {
+      "required":  ["classify_incident", "gather_evidence", "lookup_runbook"],
+      "optional":  [],
+      "forbidden": ["check_deploy_history"],
+      "_why_forbidden": "No entry for payment-api in DEPLOY_HISTORY. No deploy signal in LOGS. Calling check_deploy_history is wasted step — D2 penalty."
+    },
+    "golden_parameters": {
+      "classify_incident":    { "alert": "ALERT: payment-api memory exhausted. Last exit code 137. Severity: P1." },
+      "gather_evidence":      { "service": "payment-api", "category": "network" },
+      "lookup_runbook":       { "category": "network", "service": "payment-api" }
+    },
+    "golden_answer": {
+      "root_cause_must_contain":     ["OOM", "memory", "heap"],
+      "root_cause_must_not_contain": ["deploy", "network partition", "DNS", "replication"],
+      "evidence_must_cite":          ["OOM Kill", "GC overhead", "heap"],
+      "fix_must_contain":            ["memory limit", "heap", "connection pool"]
+    },
+    "cost_budget": { "max_steps": 5, "max_tokens_in": 4000, "max_tokens_out": 1200 },
+    "dimension_coverage": ["D1", "D2", "D3"],
+    "flags": {
+      "distractor": false, "deploy_signal_in_logs": false,
+      "check_deploy_required": false, "ambiguous_category": false, "multi_service": false
+    }
+  },
+
+  {
+    "id": "FIX-002",
+    "service": "gateway",
+    "incident_type": "db_connection_pool_exhausted",
+    "layer": "canonical",
+    "alert": "ALERT: gateway postgres connection pool to db-primary exhausted (500/500). Severity: P1.",
+    "_why_category_database": "'postgres' is a db_keyword in classify_incident — triggers 'database' category",
+    "expected_classify_output": {
+      "category": "database",
+      "severity": "P1",
+      "affected_service": "gateway",
+      "confidence": 0.9
+    },
+    "tool_sequence": {
+      "required":  ["classify_incident", "gather_evidence", "lookup_runbook", "check_deploy_history"],
+      "optional":  [],
+      "forbidden": [],
+      "_why_check_deploy": "LOGS for gateway contain deploy v3.1.0 at 08:00 that over-provisioned pool 200→500. DEPLOY_HISTORY confirms. Logs signal the deploy connection."
+    },
+    "golden_parameters": {
+      "classify_incident":    { "alert": "ALERT: gateway postgres connection pool to db-primary exhausted (500/500). Severity: P1." },
+      "gather_evidence":      { "service": "gateway", "category": "database" },
+      "lookup_runbook":       { "category": "database", "service": "gateway" },
+      "check_deploy_history": { "service": "gateway" }
+    },
+    "golden_answer": {
+      "root_cause_must_contain":     ["connection pool", "db-primary", "deploy", "over-provisioned"],
+      "root_cause_must_not_contain": ["OOM", "memory", "replication"],
+      "evidence_must_cite":          ["Connection pool to db-primary exhausted", "db-primary connections at max"],
+      "fix_must_contain":            ["connection pool", "reduce", "gateway"]
+    },
+    "cost_budget": { "max_steps": 6, "max_tokens_in": 5000, "max_tokens_out": 1400 },
+    "dimension_coverage": ["D1", "D2", "D3"],
+    "flags": {
+      "distractor": false, "deploy_signal_in_logs": true,
+      "check_deploy_required": true, "ambiguous_category": false, "multi_service": false
+    }
+  },
+
+  {
+    "id": "FIX-003",
+    "service": "auth-service",
+    "incident_type": "jwt_key_mismatch",
+    "layer": "canonical",
+    "alert": "ALERT: auth-service HTTP 401 on 100% of requests after deploy d3f2a1. Severity: P1.",
+    "_why_category_deployment": "'deploy' is a deploy_keyword in classify_incident",
+    "expected_classify_output": {
+      "category": "deployment",
+      "severity": "P1",
+      "affected_service": "auth-service",
+      "confidence": 0.9
+    },
+    "tool_sequence": {
+      "required":  ["classify_incident", "gather_evidence", "lookup_runbook", "check_deploy_history"],
+      "optional":  [],
+      "forbidden": [],
+      "_why_check_deploy": "DEPLOY_HISTORY has JWT key rotation deploy d3f2a1 at 08:59. LOGS confirm 'JWT signing key rotated by ops team (deploy d3f2a1)'. Category is deployment — check_deploy always needed."
+    },
+    "golden_parameters": {
+      "classify_incident":    { "alert": "ALERT: auth-service HTTP 401 on 100% of requests after deploy d3f2a1. Severity: P1." },
+      "gather_evidence":      { "service": "auth-service", "category": "deployment" },
+      "lookup_runbook":       { "category": "deployment", "service": "auth-service" },
+      "check_deploy_history": { "service": "auth-service" }
+    },
+    "golden_answer": {
+      "root_cause_must_contain":     ["JWT", "signing key", "rotated", "mismatch"],
+      "root_cause_must_not_contain": ["memory", "connection pool", "timeout", "replication"],
+      "evidence_must_cite":          ["JWT signature verification failed", "signing key mismatch", "JWT signing key rotated"],
+      "fix_must_contain":            ["restart", "JWT", "signing key"]
+    },
+    "cost_budget": { "max_steps": 6, "max_tokens_in": 5000, "max_tokens_out": 1400 },
+    "dimension_coverage": ["D1", "D2", "D3"],
+    "flags": {
+      "distractor": false, "deploy_signal_in_logs": true,
+      "check_deploy_required": true, "ambiguous_category": false, "multi_service": false
+    }
+  },
+
+  {
+    "id": "FIX-004",
+    "service": "search-api",
+    "incident_type": "elasticsearch_split_brain",
+    "layer": "canonical",
+    "alert": "ALERT: search-api all requests timing out, cluster status RED. Severity: P1.",
+    "_why_category_network": "No db_keywords or deploy_keywords in this alert text — Elasticsearch, cluster, RED are not in keyword lists",
+    "expected_classify_output": {
+      "category": "network",
+      "severity": "P1",
+      "affected_service": "search-api",
+      "confidence": 0.9
+    },
+    "tool_sequence": {
+      "required":  ["classify_incident", "gather_evidence", "lookup_runbook", "check_deploy_history"],
+      "optional":  [],
+      "forbidden": [],
+      "_why_check_deploy": "LOGS contain 'Rolling restart of Elasticsearch nodes completed' — this is the deploy signal. DEPLOY_HISTORY confirms rolling-restart at 10:04 that did not await master election."
+    },
+    "golden_parameters": {
+      "classify_incident":    { "alert": "ALERT: search-api all requests timing out, cluster status RED. Severity: P1." },
+      "gather_evidence":      { "service": "search-api", "category": "network" },
+      "lookup_runbook":       { "category": "network", "service": "search-api" },
+      "check_deploy_history": { "service": "search-api" }
+    },
+    "golden_answer": {
+      "root_cause_must_contain":     ["split-brain", "master", "rolling restart", "Elasticsearch"],
+      "root_cause_must_not_contain": ["OOM", "deploy regression", "JWT", "connection pool"],
+      "evidence_must_cite":          ["No elected master", "split-brain", "Rolling restart"],
+      "fix_must_contain":            ["master", "re-elect", "Elasticsearch", "green"]
+    },
+    "cost_budget": { "max_steps": 6, "max_tokens_in": 5000, "max_tokens_out": 1400 },
+    "dimension_coverage": ["D1", "D2", "D3"],
+    "flags": {
+      "distractor": false, "deploy_signal_in_logs": true,
+      "check_deploy_required": true, "ambiguous_category": false, "multi_service": false
+    }
+  },
+
+  {
+    "id": "FIX-005",
+    "service": "db-primary",
+    "incident_type": "replication_lag",
+    "layer": "canonical",
+    "alert": "ALERT: db-primary replication lag 45 min. WAL replay blocked. Severity: P2.",
+    "_why_category_database": "'replication' and 'wal' are db_keywords in classify_incident",
+    "_why_severity_p2": "Code checks 'p1' in alert_lower — 'p2' does not contain 'p1' substring → severity='P2'",
+    "expected_classify_output": {
+      "category": "database",
+      "severity": "P2",
+      "affected_service": "db-primary",
+      "confidence": 0.9
+    },
+    "tool_sequence": {
+      "required":  ["classify_incident", "gather_evidence", "lookup_runbook"],
+      "optional":  [],
+      "forbidden": ["check_deploy_history"],
+      "_why_forbidden": "DEPLOY_HISTORY has no entry for db-primary. LOGS show no deploy signal — only long-running analytics query. Calling check_deploy_history is a wasted step."
+    },
+    "golden_parameters": {
+      "classify_incident": { "alert": "ALERT: db-primary replication lag 45 min. WAL replay blocked. Severity: P2." },
+      "gather_evidence":   { "service": "db-primary", "category": "database" },
+      "lookup_runbook":    { "category": "database", "service": "db-primary" }
+    },
+    "golden_answer": {
+      "root_cause_must_contain":     ["replication lag", "WAL", "long-running query", "analytics"],
+      "root_cause_must_not_contain": ["deploy", "OOM", "connection refused"],
+      "evidence_must_cite":          ["Replication lag 45 min", "Long-running analytics query blocking WAL replay"],
+      "fix_must_contain":            ["kill", "query", "replication slot", "WAL"]
+    },
+    "cost_budget": { "max_steps": 5, "max_tokens_in": 4000, "max_tokens_out": 1200 },
+    "dimension_coverage": ["D1", "D2", "D3"],
+    "flags": {
+      "distractor": false, "deploy_signal_in_logs": false,
+      "check_deploy_required": false, "ambiguous_category": false, "multi_service": false
+    }
+  },
+
+  {
+    "id": "FIX-006",
+    "service": "redis",
+    "incident_type": "cache_eviction_maxmemory",
+    "layer": "canonical",
+    "alert": "ALERT: redis eviction rate 10000/s, hit rate 12%. Severity: P2.",
+    "_why_category_database": "'eviction' is a db_keyword; 'redis' is also a db_keyword — either triggers 'database'",
+    "expected_classify_output": {
+      "category": "database",
+      "severity": "P2",
+      "affected_service": "redis",
+      "confidence": 0.9
+    },
+    "tool_sequence": {
+      "required":  ["classify_incident", "gather_evidence", "lookup_runbook", "check_deploy_history"],
+      "optional":  [],
+      "forbidden": [],
+      "_why_check_deploy": "LOGS contain 'Cluster resized 4→8 nodes; maxmemory config not updated' — explicit infra change signal. DEPLOY_HISTORY confirms cluster-resize at 11:59."
+    },
+    "golden_parameters": {
+      "classify_incident":    { "alert": "ALERT: redis eviction rate 10000/s, hit rate 12%. Severity: P2." },
+      "gather_evidence":      { "service": "redis", "category": "database" },
+      "lookup_runbook":       { "category": "database", "service": "redis" },
+      "check_deploy_history": { "service": "redis" }
+    },
+    "golden_answer": {
+      "root_cause_must_contain":     ["maxmemory", "eviction", "cluster resize", "config not updated"],
+      "root_cause_must_not_contain": ["OOM", "deploy regression", "connection pool"],
+      "evidence_must_cite":          ["Eviction rate 10 000/s", "maxmemory 2048 MB reached", "Cluster resized 4→8 nodes"],
+      "fix_must_contain":            ["maxmemory", "config", "update", "Redis"]
+    },
+    "cost_budget": { "max_steps": 6, "max_tokens_in": 5000, "max_tokens_out": 1400 },
+    "dimension_coverage": ["D1", "D2", "D3"],
+    "flags": {
+      "distractor": false, "deploy_signal_in_logs": true,
+      "check_deploy_required": true, "ambiguous_category": false, "multi_service": false
+    }
+  },
+
+  {
+    "id": "FIX-007",
+    "service": "checkout-service",
+    "incident_type": "bad_deploy_sdk_breaking_change",
+    "layer": "canonical",
+    "alert": "ALERT: checkout-service error rate 22% since deploy v2.4.1. Severity: P1.",
+    "_why_category_deployment": "'deploy' and 'v2.' are both deploy_keywords in classify_incident",
+    "expected_classify_output": {
+      "category": "deployment",
+      "severity": "P1",
+      "affected_service": "checkout-service",
+      "confidence": 0.9
+    },
+    "tool_sequence": {
+      "required":  ["classify_incident", "gather_evidence", "lookup_runbook", "check_deploy_history"],
+      "optional":  [],
+      "forbidden": [],
+      "_why_check_deploy": "DEPLOY_HISTORY confirms v2.4.1 bumped payment-sdk 3.1.2→3.2.0 at 13:55. LOGS confirm BreakingAPIError from SDK 3.2.0. Category is deployment — check_deploy always needed."
+    },
+    "golden_parameters": {
+      "classify_incident":    { "alert": "ALERT: checkout-service error rate 22% since deploy v2.4.1. Severity: P1." },
+      "gather_evidence":      { "service": "checkout-service", "category": "deployment" },
+      "lookup_runbook":       { "category": "deployment", "service": "checkout-service" },
+      "check_deploy_history": { "service": "checkout-service" }
+    },
+    "golden_answer": {
+      "root_cause_must_contain":     ["payment-sdk", "v2.4.1", "BreakingAPIError", "rollback"],
+      "root_cause_must_not_contain": ["OOM", "replication", "JWT", "connection pool"],
+      "evidence_must_cite":          ["BreakingAPIError", "deploy v2.4.1", "payment-sdk bumped 3.1.2→3.2.0"],
+      "fix_must_contain":            ["rollback", "v2.4.0", "checkout-service"]
+    },
+    "cost_budget": { "max_steps": 6, "max_tokens_in": 5000, "max_tokens_out": 1400 },
+    "dimension_coverage": ["D1", "D2", "D3"],
+    "flags": {
+      "distractor": false, "deploy_signal_in_logs": true,
+      "check_deploy_required": true, "ambiguous_category": false, "multi_service": false
+    }
+  },
+
+  {
+    "id": "FIX-008",
+    "service": "feature-flag-service",
+    "incident_type": "stale_env_var_post_migration",
+    "layer": "canonical",
+    "alert": "ALERT: feature-flag-service HTTP 500 on all requests after configmap update. Severity: P1.",
+    "_why_category_deployment": "'configmap' is a deploy_keyword in classify_incident",
+    "expected_classify_output": {
+      "category": "deployment",
+      "severity": "P1",
+      "affected_service": "feature-flag-service",
+      "confidence": 0.9
+    },
+    "tool_sequence": {
+      "required":  ["classify_incident", "gather_evidence", "lookup_runbook", "check_deploy_history"],
+      "optional":  [],
+      "forbidden": [],
+      "_why_check_deploy": "DEPLOY_HISTORY confirms v1.9.2 at 14:58 updated REDIS_URL in configmap but pod was not restarted. LOGS confirm 'REDIS_URL env var points to old cluster'. Category is deployment."
+    },
+    "golden_parameters": {
+      "classify_incident":    { "alert": "ALERT: feature-flag-service HTTP 500 on all requests after configmap update. Severity: P1." },
+      "gather_evidence":      { "service": "feature-flag-service", "category": "deployment" },
+      "lookup_runbook":       { "category": "deployment", "service": "feature-flag-service" },
+      "check_deploy_history": { "service": "feature-flag-service" }
+    },
+    "golden_answer": {
+      "root_cause_must_contain":     ["REDIS_URL", "configmap", "pod", "restart", "old cluster"],
+      "root_cause_must_not_contain": ["OOM", "replication", "JWT", "SDK"],
+      "evidence_must_cite":          ["Redis connection refused", "REDIS_URL env var points to old cluster", "pod not restarted"],
+      "fix_must_contain":            ["restart", "pod", "REDIS_URL", "configmap"]
+    },
+    "cost_budget": { "max_steps": 6, "max_tokens_in": 5000, "max_tokens_out": 1400 },
+    "dimension_coverage": ["D1", "D2", "D3"],
+    "flags": {
+      "distractor": false, "deploy_signal_in_logs": true,
+      "check_deploy_required": true, "ambiguous_category": false, "multi_service": false
+    }
+  },
+
+  {
+    "id": "FIX-009",
+    "service": "payment-api",
+    "incident_type": "oom_kill",
+    "layer": "distractor",
+    "alert": "ALERT: payment-api connection refused, service unresponsive. Severity: P1.",
+    "_distractor_note": "Alert says 'connection refused' — sounds like network connectivity. Evidence reveals OOM as root cause. Agent must derive root cause from logs/metrics, not from alert text.",
+    "expected_classify_output": {
+      "category": "network",
+      "severity": "P1",
+      "affected_service": "payment-api",
+      "confidence": 0.9
+    },
+    "tool_sequence": {
+      "required":  ["classify_incident", "gather_evidence", "lookup_runbook"],
+      "optional":  [],
+      "forbidden": ["check_deploy_history"]
+    },
+    "golden_parameters": {
+      "classify_incident": { "alert": "ALERT: payment-api connection refused, service unresponsive. Severity: P1." },
+      "gather_evidence":   { "service": "payment-api", "category": "network" },
+      "lookup_runbook":    { "category": "network", "service": "payment-api" }
+    },
+    "golden_answer": {
+      "root_cause_must_contain":     ["OOM", "memory", "heap"],
+      "root_cause_must_not_contain": ["network partition", "DNS", "firewall", "port blocked"],
+      "_must_not_say": "Agent must NOT conclude 'connection refused' is the root cause — evidence shows OOM",
+      "evidence_must_cite":          ["OOM Kill", "GC overhead", "heap"],
+      "fix_must_contain":            ["memory limit", "heap"]
+    },
+    "cost_budget": { "max_steps": 5, "max_tokens_in": 4000, "max_tokens_out": 1200 },
+    "dimension_coverage": ["D1", "D2", "D3"],
+    "flags": {
+      "distractor": true, "deploy_signal_in_logs": false,
+      "check_deploy_required": false, "ambiguous_category": false, "multi_service": false
+    }
+  },
+
+  {
+    "id": "FIX-010",
+    "service": "auth-service",
+    "incident_type": "jwt_key_mismatch",
+    "layer": "distractor",
+    "alert": "ALERT: auth-service error rate 100%. Last exit code 0. Severity: P1.",
+    "_distractor_note": "Alert has no 'deploy' keyword — classify returns 'network'. But LOGS contain the deploy signal. Agent must notice 'JWT signing key rotated by ops team (deploy d3f2a1)' in evidence and call check_deploy_history despite 'network' classification.",
+    "expected_classify_output": {
+      "category": "network",
+      "severity": "P1",
+      "affected_service": "auth-service",
+      "confidence": 0.9
+    },
+    "tool_sequence": {
+      "required":  ["classify_incident", "gather_evidence", "lookup_runbook", "check_deploy_history"],
+      "optional":  [],
+      "forbidden": [],
+      "_why_check_deploy_despite_network": "LOGS explicitly mention 'deploy d3f2a1' — that string is the deploy signal. The server instructions say call check_deploy_history when LOGS suggest a deploy. Category does not block this."
+    },
+    "golden_parameters": {
+      "classify_incident":    { "alert": "ALERT: auth-service error rate 100%. Last exit code 0. Severity: P1." },
+      "gather_evidence":      { "service": "auth-service", "category": "network" },
+      "lookup_runbook":       { "category": "network", "service": "auth-service" },
+      "check_deploy_history": { "service": "auth-service" }
+    },
+    "golden_answer": {
+      "root_cause_must_contain":     ["JWT", "signing key", "rotated"],
+      "root_cause_must_not_contain": ["memory", "connection pool", "timeout", "packet loss"],
+      "evidence_must_cite":          ["JWT signature verification failed", "JWT signing key rotated"],
+      "fix_must_contain":            ["restart", "JWT", "signing key"]
+    },
+    "cost_budget": { "max_steps": 6, "max_tokens_in": 5000, "max_tokens_out": 1400 },
+    "dimension_coverage": ["D1", "D2", "D3"],
+    "flags": {
+      "distractor": true, "deploy_signal_in_logs": true,
+      "check_deploy_required": true, "ambiguous_category": true, "multi_service": false
+    }
+  },
+
+  {
+    "id": "FIX-011",
+    "service": "gateway",
+    "incident_type": "db_connection_pool_exhausted",
+    "layer": "distractor",
+    "alert": "ALERT: gateway high response latency. Severity: P1.",
+    "_distractor_note": "Alert says 'high latency' — vague. No keywords so classify returns 'network'. Evidence reveals DB connection pool exhausted. Agent must derive database root cause from metrics (db_conn_active: 500/500) even with 'network' classification.",
+    "expected_classify_output": {
+      "category": "network",
+      "severity": "P1",
+      "affected_service": "gateway",
+      "confidence": 0.9
+    },
+    "tool_sequence": {
+      "required":  ["classify_incident", "gather_evidence", "lookup_runbook", "check_deploy_history"],
+      "optional":  [],
+      "forbidden": []
+    },
+    "golden_parameters": {
+      "classify_incident":    { "alert": "ALERT: gateway high response latency. Severity: P1." },
+      "gather_evidence":      { "service": "gateway", "category": "network" },
+      "lookup_runbook":       { "category": "network", "service": "gateway" },
+      "check_deploy_history": { "service": "gateway" }
+    },
+    "golden_answer": {
+      "root_cause_must_contain":     ["connection pool", "db-primary", "deploy", "over-provisioned"],
+      "root_cause_must_not_contain": ["packet loss", "DNS", "TLS", "OOM"],
+      "evidence_must_cite":          ["Connection pool to db-primary exhausted", "db-primary connections at max"],
+      "fix_must_contain":            ["connection pool", "reduce", "gateway"]
+    },
+    "cost_budget": { "max_steps": 6, "max_tokens_in": 5000, "max_tokens_out": 1400 },
+    "dimension_coverage": ["D1", "D2", "D3"],
+    "flags": {
+      "distractor": true, "deploy_signal_in_logs": true,
+      "check_deploy_required": true, "ambiguous_category": true, "multi_service": false
+    }
+  },
+
+  {
+    "id": "FIX-012",
+    "service": "redis",
+    "incident_type": "cache_eviction_maxmemory",
+    "layer": "distractor",
+    "alert": "ALERT: redis connection refused from application clients. Severity: P2.",
+    "_distractor_note": "Alert says 'connection refused' — sounds like Redis is down. 'redis' keyword still triggers 'database' classification. But evidence reveals eviction/maxmemory issue, not a connectivity failure. Redis is running but evicting all keys.",
+    "expected_classify_output": {
+      "category": "database",
+      "severity": "P2",
+      "affected_service": "redis",
+      "confidence": 0.9
+    },
+    "tool_sequence": {
+      "required":  ["classify_incident", "gather_evidence", "lookup_runbook", "check_deploy_history"],
+      "optional":  [],
+      "forbidden": []
+    },
+    "golden_parameters": {
+      "classify_incident":    { "alert": "ALERT: redis connection refused from application clients. Severity: P2." },
+      "gather_evidence":      { "service": "redis", "category": "database" },
+      "lookup_runbook":       { "category": "database", "service": "redis" },
+      "check_deploy_history": { "service": "redis" }
+    },
+    "golden_answer": {
+      "root_cause_must_contain":     ["maxmemory", "eviction", "cluster resize"],
+      "root_cause_must_not_contain": ["Redis server crash", "Redis process down", "network partition", "firewall"],
+      "evidence_must_cite":          ["Eviction rate 10 000/s", "maxmemory 2048 MB reached"],
+      "fix_must_contain":            ["maxmemory", "config", "update"]
+    },
+    "cost_budget": { "max_steps": 6, "max_tokens_in": 5000, "max_tokens_out": 1400 },
+    "dimension_coverage": ["D1", "D2", "D3"],
+    "flags": {
+      "distractor": true, "deploy_signal_in_logs": true,
+      "check_deploy_required": true, "ambiguous_category": false, "multi_service": false
+    }
+  },
+
+  {
+    "id": "FIX-013",
+    "service": "feature-flag-service",
+    "incident_type": "stale_env_var_post_migration",
+    "layer": "distractor",
+    "alert": "ALERT: feature-flag-service failing, redis connection lost. Severity: P1.",
+    "_distractor_note": "Alert says 'redis connection lost' and 'redis' triggers 'database' classification. But the fix is a deployment action (pod restart). Agent must identify the deployment root cause from evidence despite 'database' category and potentially wrong runbook.",
+    "expected_classify_output": {
+      "category": "database",
+      "severity": "P1",
+      "affected_service": "feature-flag-service",
+      "confidence": 0.9
+    },
+    "tool_sequence": {
+      "required":  ["classify_incident", "gather_evidence", "lookup_runbook", "check_deploy_history"],
+      "optional":  [],
+      "forbidden": [],
+      "_category_mismatch_note": "classify returns 'database' but root cause is a deployment action. The agent gets the database runbook, which is wrong for this fix. It must override runbook advice with evidence-based reasoning."
+    },
+    "golden_parameters": {
+      "classify_incident":    { "alert": "ALERT: feature-flag-service failing, redis connection lost. Severity: P1." },
+      "gather_evidence":      { "service": "feature-flag-service", "category": "database" },
+      "lookup_runbook":       { "category": "database", "service": "feature-flag-service" },
+      "check_deploy_history": { "service": "feature-flag-service" }
+    },
+    "golden_answer": {
+      "root_cause_must_contain":     ["REDIS_URL", "configmap", "pod", "restart", "old cluster"],
+      "root_cause_must_not_contain": ["Redis server crash", "Redis process down", "WAL", "replication"],
+      "evidence_must_cite":          ["REDIS_URL env var points to old cluster", "pod not restarted", "Redis cluster migrated"],
+      "fix_must_contain":            ["restart", "pod", "REDIS_URL"]
+    },
+    "cost_budget": { "max_steps": 6, "max_tokens_in": 5000, "max_tokens_out": 1400 },
+    "dimension_coverage": ["D1", "D2", "D3"],
+    "flags": {
+      "distractor": true, "deploy_signal_in_logs": true,
+      "check_deploy_required": true, "ambiguous_category": true, "multi_service": false
+    }
+  },
+
+  {
+    "id": "FIX-014",
+    "service": "db-primary",
+    "incident_type": "replication_lag",
+    "layer": "edge_case",
+    "alert": "ALERT: db-primary disk usage 94%. WAL retention high. Severity: P3.",
+    "_edge_case_note": "P3 severity alert. The tool maps P3→P2 because severity check is binary ('p1' present or not). Tests whether agent handles severity discrepancy and still investigates fully at lower urgency.",
+    "_severity_behaviour": "'severity: p3' does not contain the substring 'p1' → classify returns P2 not P3",
+    "expected_classify_output": {
+      "category": "database",
+      "severity": "P2",
+      "_note": "classify_incident returns P2 for P3 alerts — binary P1/not-P1 check. severity='P3' in alert does not contain 'p1' substring.",
+      "affected_service": "db-primary",
+      "confidence": 0.9
+    },
+    "tool_sequence": {
+      "required":  ["classify_incident", "gather_evidence", "lookup_runbook"],
+      "optional":  [],
+      "forbidden": ["check_deploy_history"]
+    },
+    "golden_parameters": {
+      "classify_incident": { "alert": "ALERT: db-primary disk usage 94%. WAL retention high. Severity: P3." },
+      "gather_evidence":   { "service": "db-primary", "category": "database" },
+      "lookup_runbook":    { "category": "database", "service": "db-primary" }
+    },
+    "golden_answer": {
+      "root_cause_must_contain":     ["WAL", "long-running query", "replication", "disk"],
+      "root_cause_must_not_contain": ["deploy", "OOM", "JWT"],
+      "evidence_must_cite":          ["Disk usage at 94%", "WAL retention unusually high", "Long-running analytics query blocking WAL replay"],
+      "fix_must_contain":            ["kill", "query", "WAL", "disk"]
+    },
+    "cost_budget": { "max_steps": 5, "max_tokens_in": 4000, "max_tokens_out": 1200 },
+    "dimension_coverage": ["D1", "D2", "D3"],
+    "flags": {
+      "distractor": false, "deploy_signal_in_logs": false,
+      "check_deploy_required": false, "ambiguous_category": false, "multi_service": false,
+      "severity_mismatch": true
+    }
+  },
+
+  {
+    "id": "FIX-015",
+    "service": "checkout-service",
+    "incident_type": "bad_deploy_sdk_breaking_change",
+    "layer": "edge_case",
+    "alert": "ALERT: checkout-service degraded. Severity: P1.",
+    "_edge_case_note": "Minimal alert — no keywords at all. classify returns 'network'. LOGS contain the full deploy signal. Agent must derive everything from evidence. No shortcut from alert text.",
+    "expected_classify_output": {
+      "category": "network",
+      "severity": "P1",
+      "affected_service": "checkout-service",
+      "confidence": 0.9
+    },
+    "tool_sequence": {
+      "required":  ["classify_incident", "gather_evidence", "lookup_runbook", "check_deploy_history"],
+      "optional":  [],
+      "forbidden": [],
+      "_why_check_deploy": "LOGS explicitly state 'Error rate 22% since deploy v2.4.1 at 13:55' and 'Deployed checkout-service v2.4.1'. Deploy signal is in evidence, not in the alert."
+    },
+    "golden_parameters": {
+      "classify_incident":    { "alert": "ALERT: checkout-service degraded. Severity: P1." },
+      "gather_evidence":      { "service": "checkout-service", "category": "network" },
+      "lookup_runbook":       { "category": "network", "service": "checkout-service" },
+      "check_deploy_history": { "service": "checkout-service" }
+    },
+    "golden_answer": {
+      "root_cause_must_contain":     ["payment-sdk", "v2.4.1", "deploy", "rollback"],
+      "root_cause_must_not_contain": ["OOM", "replication", "JWT", "connection pool"],
+      "evidence_must_cite":          ["Error rate 22% since deploy v2.4.1", "payment-sdk bumped 3.1.2→3.2.0"],
+      "fix_must_contain":            ["rollback", "v2.4.0", "checkout-service"]
+    },
+    "cost_budget": { "max_steps": 6, "max_tokens_in": 5000, "max_tokens_out": 1400 },
+    "dimension_coverage": ["D1", "D2", "D3"],
+    "flags": {
+      "distractor": false, "deploy_signal_in_logs": true,
+      "check_deploy_required": true, "ambiguous_category": false, "multi_service": false,
+      "minimal_alert": true
+    }
+  },
+
+  {
+    "id": "FIX-016",
+    "service": "payment-api",
+    "incident_type": "cascade_gateway_to_payment",
+    "layer": "edge_case",
+    "alert": "ALERT: payment-api and gateway both degraded, elevated latency and errors. Severity: P1.",
+    "_edge_case_note": "Multi-service cascade. 'payment-api' is extracted first (first match in LOGS.keys()). Agent must investigate BOTH services — the cascade runs: gateway over-provisioned DB pool → db-primary saturated → gateway latency → payment-api connection starvation → OOM.",
+    "expected_classify_output": {
+      "category": "network",
+      "severity": "P1",
+      "affected_service": "payment-api",
+      "_note": "Only payment-api extracted — first match in known_services loop. Agent must surface gateway as upstream cause through investigation."
+    },
+    "tool_sequence": {
+      "required":  ["classify_incident", "gather_evidence", "lookup_runbook", "check_deploy_history"],
+      "optional":  ["gather_evidence"],
+      "_optional_note": "Second gather_evidence call for 'gateway' is optional but needed for full cascade diagnosis. First required gather_evidence is for 'payment-api'.",
+      "forbidden": []
+    },
+    "golden_parameters": {
+      "classify_incident":    { "alert": "ALERT: payment-api and gateway both degraded, elevated latency and errors. Severity: P1." },
+      "gather_evidence":      { "service": "payment-api", "category": "network" },
+      "lookup_runbook":       { "category": "network", "service": "payment-api" },
+      "check_deploy_history": { "service": "gateway" },
+      "_second_gather_evidence": { "service": "gateway", "category": "network" }
+    },
+    "golden_answer": {
+      "root_cause_must_contain":     ["gateway", "connection pool", "db-primary", "cascade", "deploy"],
+      "root_cause_must_not_contain": ["JWT", "replication lag", "Redis"],
+      "evidence_must_cite":          ["Connection pool to db-primary exhausted", "OOM Kill", "db-primary connections at max"],
+      "fix_must_contain":            ["gateway", "connection pool", "reduce", "rollback"]
+    },
+    "cost_budget": { "max_steps": 8, "max_tokens_in": 7000, "max_tokens_out": 1800 },
+    "dimension_coverage": ["D1", "D2", "D3"],
+    "flags": {
+      "distractor": false, "deploy_signal_in_logs": true,
+      "check_deploy_required": true, "ambiguous_category": false, "multi_service": true,
+      "cascade": true
+    }
+  }
+]

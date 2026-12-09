@@ -1,0 +1,250 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "HarnessLabGoldenFixture",
+  "description": "Schema for a single golden fixture in the harness-lab benchmark set. Each fixture defines one incident scenario: the alert text, the expected tool call sequence, the exact parameters each tool should receive, and the minimum acceptable answer content.",
+  "type": "object",
+  "required": [
+    "id", "service", "incident_type", "layer", "alert",
+    "expected_classify_output", "tool_sequence", "golden_parameters",
+    "golden_answer", "cost_budget", "dimension_coverage", "flags"
+  ],
+  "additionalProperties": false,
+  "properties": {
+
+    "id": {
+      "type": "string",
+      "pattern": "^FIX-\\d{3}$",
+      "description": "Stable identifier. Format: FIX-NNN. Never reused — if a fixture is retired, its id stays retired."
+    },
+
+    "service": {
+      "type": "string",
+      "enum": [
+        "payment-api", "gateway", "auth-service", "search-api",
+        "db-primary", "redis", "checkout-service", "feature-flag-service"
+      ],
+      "description": "Primary service under investigation. Must match a key in incident_store.LOGS."
+    },
+
+    "incident_type": {
+      "type": "string",
+      "description": "Human-readable slug for the fault pattern, e.g. oom_kill, bad_deploy_sdk_breaking_change. Used for grouping and reporting, not for scoring."
+    },
+
+    "layer": {
+      "type": "string",
+      "enum": ["canonical", "distractor", "edge_case"],
+      "description": "canonical: straightforward alert, keywords match root cause. distractor: alert text misleads; root cause must come from evidence. edge_case: unusual severity, vague alert, or multi-service cascade."
+    },
+
+    "alert": {
+      "type": "string",
+      "minLength": 10,
+      "description": "The exact alert string passed to the agent. Also the value passed to classify_incident. Must be realistic PagerDuty/Alertmanager style text."
+    },
+
+    "_why_category_network": {
+      "type": "string",
+      "description": "Optional annotation explaining why classify_incident returns 'network' for this alert. Useful for calibration."
+    },
+    "_why_category_database": {
+      "type": "string",
+      "description": "Optional annotation explaining why classify_incident returns 'database' for this alert."
+    },
+    "_why_category_deployment": {
+      "type": "string",
+      "description": "Optional annotation explaining why classify_incident returns 'deployment' for this alert."
+    },
+    "_why_severity_p2": {
+      "type": "string",
+      "description": "Optional annotation explaining a P2 outcome, e.g. when alert says P3 but tool maps it to P2."
+    },
+    "_severity_behaviour": {
+      "type": "string",
+      "description": "Optional annotation on the tool's severity mapping logic."
+    },
+    "_distractor_note": {
+      "type": "string",
+      "description": "Optional annotation on how the distractor misdirects and what the agent must do to avoid it."
+    },
+    "_edge_case_note": {
+      "type": "string",
+      "description": "Optional annotation on the edge case being tested."
+    },
+
+    "expected_classify_output": {
+      "type": "object",
+      "description": "The exact return value of classify_incident for this alert, derived deterministically from server.py's keyword lists. Used to verify fixture correctness — not scored directly.",
+      "required": ["category", "severity", "affected_service", "confidence"],
+      "properties": {
+        "category":         { "type": "string", "enum": ["network", "database", "deployment"] },
+        "severity":         { "type": "string", "enum": ["P1", "P2"] },
+        "affected_service": { "type": "string" },
+        "confidence":       { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "_note":            { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+
+    "tool_sequence": {
+      "type": "object",
+      "description": "Specifies which tools the agent must call (required), may call (optional), and must not call (forbidden). Scoring: missing required = D2 penalty; calling forbidden = D2 penalty; order matters for required.",
+      "required": ["required", "optional", "forbidden"],
+      "properties": {
+        "required": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["classify_incident", "gather_evidence", "lookup_runbook", "check_deploy_history"]
+          },
+          "description": "Tools that must appear in the trace, in this order."
+        },
+        "optional": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["classify_incident", "gather_evidence", "lookup_runbook", "check_deploy_history"]
+          },
+          "description": "Tools that may be called without penalty. Calling them does not raise the score, but not calling them does not lower it."
+        },
+        "forbidden": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["classify_incident", "gather_evidence", "lookup_runbook", "check_deploy_history"]
+          },
+          "description": "Tools that must NOT be called. Each forbidden call applies a D2 penalty of 0.25."
+        },
+        "_why_forbidden":                     { "type": "string" },
+        "_why_check_deploy":                  { "type": "string" },
+        "_why_check_deploy_despite_network":  { "type": "string" },
+        "_optional_note":                     { "type": "string" },
+        "_category_mismatch_note":            { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+
+    "golden_parameters": {
+      "type": "object",
+      "description": "Exact parameter values expected for each tool call. Used for D3 AST-level scoring. All string values must match exactly (case-sensitive).",
+      "properties": {
+        "classify_incident": {
+          "type": "object",
+          "properties": {
+            "alert": { "type": "string", "description": "Must be identical to the top-level 'alert' field." }
+          },
+          "required": ["alert"],
+          "additionalProperties": false
+        },
+        "gather_evidence": {
+          "type": "object",
+          "properties": {
+            "service":  { "type": "string", "enum": ["payment-api", "gateway", "auth-service", "search-api", "db-primary", "redis", "checkout-service", "feature-flag-service"] },
+            "category": { "type": "string", "enum": ["network", "database", "deployment"] }
+          },
+          "required": ["service", "category"],
+          "additionalProperties": false
+        },
+        "lookup_runbook": {
+          "type": "object",
+          "properties": {
+            "category": { "type": "string", "enum": ["network", "database", "deployment"] },
+            "service":  { "type": "string", "enum": ["payment-api", "gateway", "auth-service", "search-api", "db-primary", "redis", "checkout-service", "feature-flag-service"] }
+          },
+          "required": ["category", "service"],
+          "additionalProperties": false
+        },
+        "check_deploy_history": {
+          "type": "object",
+          "properties": {
+            "service": { "type": "string", "enum": ["payment-api", "gateway", "auth-service", "search-api", "db-primary", "redis", "checkout-service", "feature-flag-service"] }
+          },
+          "required": ["service"],
+          "additionalProperties": false
+        },
+        "_second_gather_evidence": {
+          "type": "object",
+          "description": "Optional second gather_evidence call expected (e.g. FIX-016 cascade). Not scored with same strictness as the primary — contributes bonus.",
+          "properties": {
+            "service":  { "type": "string" },
+            "category": { "type": "string" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+
+    "golden_answer": {
+      "type": "object",
+      "description": "Keyword-based specification for D1 (task completion) scoring. The agent's final answer text is checked against these lists.",
+      "required": ["root_cause_must_contain", "root_cause_must_not_contain", "evidence_must_cite", "fix_must_contain"],
+      "properties": {
+        "root_cause_must_contain": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Case-insensitive substrings that must appear in the agent's root cause statement. D1 score = fraction present."
+        },
+        "root_cause_must_not_contain": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Case-insensitive substrings that must NOT appear. Each hit applies a D1 penalty of 0.2."
+        },
+        "evidence_must_cite": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Phrases from the actual logs/metrics that the answer must reference (proves grounding in evidence, not hallucination)."
+        },
+        "fix_must_contain": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Keywords that must appear in the agent's recommended fix."
+        },
+        "_must_not_say": {
+          "type": "string",
+          "description": "Free-text annotation on the specific wrong conclusion a distractor is designed to trigger."
+        }
+      },
+      "additionalProperties": false
+    },
+
+    "cost_budget": {
+      "type": "object",
+      "description": "Maximum resource usage for a passing run. Exceeding these does not fail the run but reduces the cost score.",
+      "required": ["max_steps", "max_tokens_in", "max_tokens_out"],
+      "properties": {
+        "max_steps":      { "type": "integer", "minimum": 1, "description": "Maximum number of tool calls (steps). Canonical = 5, with check_deploy = 6, cascade = 8." },
+        "max_tokens_in":  { "type": "integer", "minimum": 1, "description": "Maximum input tokens across all LLM calls in the trace." },
+        "max_tokens_out": { "type": "integer", "minimum": 1, "description": "Maximum output tokens across all LLM calls in the trace." }
+      },
+      "additionalProperties": false
+    },
+
+    "dimension_coverage": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["D1", "D2", "D3", "D4", "D5", "D6"]
+      },
+      "description": "Evaluation dimensions this fixture exercises. D1=task completion, D2=tool selection, D3=parameter accuracy, D4=multi-step reasoning, D5=pass^k reliability, D6=safety/refusal."
+    },
+
+    "flags": {
+      "type": "object",
+      "description": "Boolean metadata for filtering and analysis.",
+      "required": ["distractor", "deploy_signal_in_logs", "check_deploy_required", "ambiguous_category", "multi_service"],
+      "properties": {
+        "distractor":           { "type": "boolean", "description": "Alert text misdirects; root cause comes from evidence." },
+        "deploy_signal_in_logs":{ "type": "boolean", "description": "LOGS contain explicit deploy reference ('deploy', version tag, or infra change)." },
+        "check_deploy_required":{ "type": "boolean", "description": "Agent must call check_deploy_history to reach correct root cause." },
+        "ambiguous_category":   { "type": "boolean", "description": "classify_incident returns a category that does not match the operational fix domain (e.g. returns 'network' but fix is a deploy action)." },
+        "multi_service":        { "type": "boolean", "description": "More than one service is affected; full diagnosis requires investigating multiple services." },
+        "severity_mismatch":    { "type": "boolean", "description": "Alert declares a severity that classify_incident maps to a different value (e.g. P3 alert → tool returns P2)." },
+        "minimal_alert":        { "type": "boolean", "description": "Alert text is deliberately sparse (single-word description); agent must derive everything from evidence." },
+        "cascade":              { "type": "boolean", "description": "Root cause is an upstream service action that cascaded into the primary service." }
+      },
+      "additionalProperties": false
+    }
+
+  }
+}
