@@ -205,19 +205,22 @@ The scoring rubric adapts automatically — update the keyword lists in your gol
 ## The Benchmark
 
 ```mermaid
-flowchart LR
-    FX[("golden_fixtures.json\n16 incident scenarios\n8 canonical · 5 distractor · 3 edge-case")]
+flowchart TD
+    FX[("golden_fixtures.json\n16 scenarios\n8 canonical · 5 distractor · 3 edge-case")]
     RN["benchmark.py\nsubprocess runner"]
-    PR["benchmark_probe.py\ntrace-emitting agent"]
-    SV["server.py\nS3 MCP server · 4 tools"]
     SC["scoring_rubric.py\nD1 · D2 · D3 · cost"]
     RP[["results table\n+ JSON output"]]
 
+    subgraph loop["ReAct loop — once per fixture"]
+        PR["benchmark_probe.py\ntrace-emitting agent"]
+        SV["server.py\nS3 MCP server · 4 tools"]
+        PR -->|MCP stdio| SV
+        SV -->|tool results| PR
+    end
+
     FX -->|fixture + alert| RN
-    RN -->|BENCHMARK_ALERT env| PR
-    PR -->|MCP stdio| SV
-    SV -->|tool results| PR
-    PR -->|JSONL events| RN
+    RN -->|BENCHMARK_ALERT env| loop
+    loop -->|JSONL events| RN
     RN -->|trace dict| SC
     SC --> RP
 
