@@ -20,7 +20,12 @@ Usage:
     python benchmark_probe.py "ALERT: ..." FIX-001
 """
 
-# author: Amit Dixit / amtdxt@yahoo.com
+# ─────────────────────────────────────────────────────
+# Author   : Amit Dixit
+# GitHub   : https://github.com/inbravo
+# Web      : https://inbravo.github.io
+# LinkedIn : https://www.linkedin.com/in/inbravo/
+# ─────────────────────────────────────────────────────
 
 from __future__ import annotations
 
@@ -78,6 +83,14 @@ def _emit(record: dict) -> None:
 # ── MCP helpers ───────────────────────────────────────
 
 def _mcp_tool_to_anthropic(tool) -> dict:
+    """Convert MCP tool descriptor to Anthropic tools-array format.
+
+    Args:
+        tool: MCP Tool object returned by session.list_tools().
+
+    Returns:
+        Dict in Anthropic format: {"name": ..., "description": ..., "input_schema": ...}.
+    """
     schema = tool.inputSchema or {"type": "object", "properties": {}}
     return {
         "name":         tool.name,
@@ -87,7 +100,15 @@ def _mcp_tool_to_anthropic(tool) -> dict:
 
 
 def _parse_mcp_output(result) -> dict:
-    """Extract the JSON dict from an MCP tool result."""
+    """Extract the JSON dict from an MCP tool result.
+
+    Args:
+        result: CallToolResult returned by session.call_tool().
+
+    Returns:
+        Parsed dict from the first content block, or {"raw": text} on
+        JSON decode failure, or {} if the result carries no content.
+    """
     if not result.content:
         return {}
     raw = result.content[0]
@@ -101,11 +122,24 @@ def _parse_mcp_output(result) -> dict:
 # ── investigation loop ────────────────────────────────
 
 async def investigate(
-    session: ClientSession,
-    alert: str,
-    tools: list[dict],
+    session:    ClientSession,
+    alert:      str,
+    tools:      list[dict],
     fixture_id: str,
 ) -> None:
+    """Run one incident investigation and emit JSONL events to stdout.
+
+    Drives a ReAct loop via the Anthropic Messages API until the model
+    produces a FINAL_ANSWER or MAX_TURNS is exhausted.  Every tool call
+    and the final answer are emitted as JSONL lines; a run_complete summary
+    is emitted last.
+
+    Args:
+        session:    Active MCP ClientSession connected to the incident server.
+        alert:      Raw alert string for the fixture under test.
+        tools:      Anthropic-format tool descriptors from _mcp_tool_to_anthropic().
+        fixture_id: Fixture ID string (e.g. "FIX-001") included in run_complete.
+    """
     client = anthropic.Anthropic()
     messages: list[dict] = [{"role": "user", "content": alert}]
 

@@ -25,8 +25,12 @@ Expected trace shape (produced by the benchmark runner, not by example scripts):
     }
 """
 
-# author: Amit Dixit / amtdxt@yahoo.com
-# generated with harness-lab benchmark-first workflow
+# ─────────────────────────────────────────────────────
+# Author   : Amit Dixit
+# GitHub   : https://github.com/inbravo
+# Web      : https://inbravo.github.io
+# LinkedIn : https://www.linkedin.com/in/inbravo/
+# ─────────────────────────────────────────────────────
 
 from __future__ import annotations
 
@@ -120,7 +124,13 @@ def score_d1(trace: AgentTrace, fixture: dict) -> dict:
       ev_coverage  — fraction of evidence_must_cite found in answer
       fix_coverage — fraction of fix_must_contain found in answer
 
-    Returns a dict with the sub-scores, the composite, and pass/fail.
+    Args:
+        trace:   Parsed agent trace containing the final answer text.
+        fixture: One entry from golden_fixtures.json with a golden_answer block.
+
+    Returns:
+        Dict with d1_rc_coverage, d1_rc_penalty, d1_ev_coverage,
+        d1_fix_coverage, d1_score (composite 0.0–1.0), and d1_pass.
     """
     answer = trace.final_answer
     ga     = fixture["golden_answer"]
@@ -167,7 +177,13 @@ def score_d2(trace: AgentTrace, fixture: dict) -> dict:
       − 0.25 per forbidden tool that was called
       + 0.05 bonus for the exactly-right sequence (required, in order, nothing extra)
 
-    Returns composite score (0.0–1.0) and per-tool diagnostics.
+    Args:
+        trace:   Parsed agent trace containing the ordered list of tool calls.
+        fixture: One entry from golden_fixtures.json with a tool_sequence block.
+
+    Returns:
+        Dict with d2_missing_required, d2_order_violations, d2_forbidden_called,
+        d2_score (0.0–1.0), and d2_pass.
     """
     seq     = fixture["tool_sequence"]
     required  = seq.get("required",  [])
@@ -223,7 +239,13 @@ def score_d3(trace: AgentTrace, fixture: dict) -> dict:
       - Compare each required parameter value with exact string equality
       - Fraction correct across all (tool, param) pairs = D3 score
 
-    Returns per-tool breakdown and the composite score.
+    Args:
+        trace:   Parsed agent trace; tool call arguments are compared verbatim.
+        fixture: One entry from golden_fixtures.json with a golden_parameters block.
+
+    Returns:
+        Dict with d3_per_tool breakdown, d3_total_params, d3_correct_params,
+        d3_score (fraction correct, 0.0–1.0), and d3_pass.
     """
     gp = fixture["golden_parameters"]
     tool_names = [k for k in gp.keys() if not k.startswith("_")]
@@ -295,6 +317,13 @@ def score_cost(trace: AgentTrace, fixture: dict) -> dict:
     cost_score = 1.0 if all ratios ≤ 1.0 else penalised proportionally.
     A run that is exactly at budget scores 1.0.
     A run at 2× the step budget scores ~0.5 on the step component.
+
+    Args:
+        trace:   Parsed agent trace with steps, tokens_in, tokens_out counts.
+        fixture: One entry from golden_fixtures.json with a cost_budget block.
+
+    Returns:
+        Dict with per-ratio values, cost_score (0.0–1.0), and cost_within_budget flag.
     """
     budget = fixture["cost_budget"]
 
@@ -327,18 +356,15 @@ def score_fixture(trace_dict: dict, fixture: dict) -> dict:
     """
     Score an agent trace against one fixture across all dimensions.
 
-    Parameters
-    ----------
-    trace_dict : dict
-        Raw trace dict produced by the benchmark runner.
-    fixture : dict
-        One entry from golden_fixtures.json.
+    Args:
+        trace_dict: Raw trace dict produced by the benchmark runner
+                    (keys: fixture_id, tool_calls, final_answer, tokens_in,
+                    tokens_out, steps).
+        fixture:    One entry from golden_fixtures.json.
 
-    Returns
-    -------
-    dict with keys:
-        fixture_id, layer, service, incident_type,
-        d1_*, d2_*, d3_*, cost_*, overall_pass, summary
+    Returns:
+        Merged dict with fixture_id, layer, service, incident_type,
+        all d1_*/d2_*/d3_*/cost_* sub-scores, overall_pass, and summary string.
     """
     trace = AgentTrace.from_dict(trace_dict)
 
@@ -373,19 +399,41 @@ def score_fixture(trace_dict: dict, fixture: dict) -> dict:
 # ---------------------------------------------------------------------------
 
 def load_fixtures(path: str) -> list[dict]:
-    """Load golden_fixtures.json — returns a list of fixture dicts."""
+    """Load golden_fixtures.json and return all fixtures as a list.
+
+    Args:
+        path: Absolute or cwd-relative path to golden_fixtures.json.
+
+    Returns:
+        List of fixture dicts, one per scenario.
+    """
     abs_path = path if os.path.isabs(path) else os.path.join(os.getcwd(), path)
     with open(abs_path, encoding="utf-8") as fh:
         return json.load(fh)
 
 
 def fixtures_by_id(path: str) -> dict[str, dict]:
-    """Load fixtures and return a dict keyed by fixture id."""
+    """Load fixtures and return a dict keyed by fixture id.
+
+    Args:
+        path: Path to golden_fixtures.json (absolute or cwd-relative).
+
+    Returns:
+        Dict mapping fixture id (e.g. "FIX-001") to its fixture dict.
+    """
     return {f["id"]: f for f in load_fixtures(path)}
 
 
 def fixtures_by_layer(path: str) -> dict[str, list[dict]]:
-    """Load fixtures and group by layer: canonical / distractor / edge_case."""
+    """Load fixtures and group by layer.
+
+    Args:
+        path: Path to golden_fixtures.json (absolute or cwd-relative).
+
+    Returns:
+        Dict with keys "canonical", "distractor", "edge_case", each mapping
+        to a list of fixture dicts in that layer.
+    """
     result: dict[str, list[dict]] = {"canonical": [], "distractor": [], "edge_case": []}
     for f in load_fixtures(path):
         result.setdefault(f["layer"], []).append(f)

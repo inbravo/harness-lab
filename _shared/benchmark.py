@@ -33,7 +33,12 @@ Exit codes:
     2  Configuration error (missing files, bad args)
 """
 
-# author: Amit Dixit / amtdxt@yahoo.com
+# ─────────────────────────────────────────────────────
+# Author   : Amit Dixit
+# GitHub   : https://github.com/inbravo
+# Web      : https://inbravo.github.io
+# LinkedIn : https://www.linkedin.com/in/inbravo/
+# ─────────────────────────────────────────────────────
 
 from __future__ import annotations
 
@@ -86,11 +91,15 @@ def _dim(t: str)    -> str: return _c("2",  t)
 # ── trace parsing ─────────────────────────────────────
 
 def _parse_trace(fixture_id: str, stdout_text: str) -> dict:
-    """
-    Parse JSONL lines from probe stdout into a trace dict compatible
-    with AgentTrace.from_dict().
+    """Parse JSONL lines from probe stdout into a trace dict.
 
-    Returns a trace dict, or None on parse failure.
+    Args:
+        fixture_id:  Fixture ID string used to populate the trace's fixture_id field.
+        stdout_text: Full captured stdout from the probe subprocess.
+
+    Returns:
+        Trace dict compatible with AgentTrace.from_dict(), or a dict with
+        "_errors" key if the probe emitted error events.
     """
     tool_calls: list[dict] = []
     final_answer            = ""
@@ -149,9 +158,17 @@ def run_fixture(
     server: Path,
     dry_run: bool = False,
 ) -> dict[str, Any]:
-    """
-    Invoke the probe as a subprocess for one fixture.
-    Returns a result dict (scored or error).
+    """Invoke the probe as a subprocess for one fixture and return scored results.
+
+    Args:
+        fixture:  One fixture dict from golden_fixtures.json.
+        probe:    Path to the probe script (benchmark_probe.py or variant).
+        server:   Path to the MCP server.py script.
+        dry_run:  When True, skip LLM calls and return a dry-run placeholder.
+
+    Returns:
+        Result dict with d1/d2/d3/cost scores and overall_pass, or an error
+        dict with "_error" key if the probe failed or timed out.
     """
     fid   = fixture["id"]
     alert = fixture["alert"]
@@ -229,6 +246,11 @@ def _layer_label(layer: str) -> str:
 
 
 def print_report(results: list[dict]) -> None:
+    """Print a formatted benchmark results table to stdout, grouped by layer.
+
+    Args:
+        results: List of result dicts from run_fixture(), one per fixture.
+    """
     passed = sum(1 for r in results if r.get("overall_pass"))
     total  = len(results)
 
@@ -315,6 +337,11 @@ def _parse_args() -> argparse.Namespace:
 # ── entry point ───────────────────────────────────────
 
 def main() -> int:
+    """Parse CLI args, run selected fixtures, print report, and return exit code.
+
+    Returns:
+        0 if all fixtures passed, 1 if any failed, 2 on configuration error.
+    """
     global PROBE_TIMEOUT_S
 
     args   = _parse_args()

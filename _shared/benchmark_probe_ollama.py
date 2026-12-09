@@ -24,7 +24,12 @@ Run via benchmark.py:
     python3 _shared/benchmark.py --probe _shared/benchmark_probe_ollama.py --layer canonical
 """
 
-# author: Amit Dixit / amtdxt@yahoo.com
+# ─────────────────────────────────────────────────────
+# Author   : Amit Dixit
+# GitHub   : https://github.com/inbravo
+# Web      : https://inbravo.github.io
+# LinkedIn : https://www.linkedin.com/in/inbravo/
+# ─────────────────────────────────────────────────────
 
 from __future__ import annotations
 
@@ -81,7 +86,14 @@ def _emit(record: dict) -> None:
 # ── MCP helpers ───────────────────────────────────────
 
 def _mcp_tool_to_openai(tool) -> dict:
-    """Convert MCP tool descriptor to OpenAI function-call format."""
+    """Convert MCP tool descriptor to OpenAI function-call format.
+
+    Args:
+        tool: MCP Tool object returned by session.list_tools().
+
+    Returns:
+        Dict in OpenAI tools-array format: {"type": "function", "function": {...}}.
+    """
     schema = tool.inputSchema or {"type": "object", "properties": {}}
     return {
         "type": "function",
@@ -94,7 +106,15 @@ def _mcp_tool_to_openai(tool) -> dict:
 
 
 def _parse_mcp_output(result) -> dict:
-    """Extract the JSON dict from an MCP tool result."""
+    """Extract the JSON dict from an MCP tool result.
+
+    Args:
+        result: CallToolResult returned by session.call_tool().
+
+    Returns:
+        Parsed dict from the first content block, or {"raw": text} on
+        JSON decode failure, or {} if the result carries no content.
+    """
     if not result.content:
         return {}
     raw  = result.content[0]
@@ -113,6 +133,19 @@ async def investigate(
     tools:      list[dict],
     fixture_id: str,
 ) -> None:
+    """Run one incident investigation and emit JSONL events to stdout.
+
+    Drives a ReAct loop via the Ollama OpenAI-compatible endpoint until the
+    model produces a FINAL_ANSWER or MAX_TURNS is exhausted.  Every tool call
+    and the final answer are emitted as JSONL lines; a run_complete summary is
+    emitted last.
+
+    Args:
+        session:    Active MCP ClientSession connected to the incident server.
+        alert:      Raw alert string for the fixture under test.
+        tools:      OpenAI-format tool descriptors from _mcp_tool_to_openai().
+        fixture_id: Fixture ID string (e.g. "FIX-001") included in run_complete.
+    """
     client = OpenAI(base_url=OLLAMA_BASE_URL, api_key="ollama")
 
     # OpenAI format: system prompt inside messages, not a separate parameter
