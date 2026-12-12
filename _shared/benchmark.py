@@ -31,6 +31,20 @@ Exit codes:
     0  All selected fixtures passed
     1  One or more fixtures failed
     2  Configuration error (missing files, bad args)
+
+Call flow:
+    __main__
+    └─ main()
+          └─ _parse_args()                            → argparse Namespace
+          └─ load_fixtures(path)                      → list[dict]
+          └─ [filter by --layer / --fixtures]
+          └─ for fixture in all_fixtures:
+                └─ run_fixture(fixture, probe, server, dry_run)
+                      └─ subprocess.run(probe, env=BENCHMARK_*)  → stdout JSONL
+                      └─ _parse_trace(fixture_id, stdout)        → trace dict
+                      └─ score_fixture(trace_dict, fixture)       → scored result dict
+          └─ print_report(results)                   → console table
+          └─ [optional] json.dump                    → --out file
 """
 
 # ─────────────────────────────────────────────────────

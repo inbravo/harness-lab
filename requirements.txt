@@ -23,5 +23,8 @@ crewai>=0.80.0
 # S6 — evals
 pytest>=8.0.0
 
+# Benchmark tooling
+datasets>=2.20.0               # fetch_insurance_fixtures.py — HuggingFace insurance benchmark
+
 # Dev / optional
 python-dotenv>=1.0.0           # load OLLAMA_BASE_URL etc from .env

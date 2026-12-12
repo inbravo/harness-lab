@@ -22,6 +22,24 @@ Usage:
 Run via benchmark.py:
     python3 _shared/benchmark.py --probe _shared/benchmark_probe_ollama.py
     python3 _shared/benchmark.py --probe _shared/benchmark_probe_ollama.py --layer canonical
+
+Call flow:
+    __main__
+    └─ asyncio.run(main())
+          └─ stdio_client(SERVER_SCRIPT)                      → (read, write) streams
+          └─ ClientSession(read, write).initialize()
+          └─ session.list_tools()                             → MCP tool descriptors
+          └─ [_mcp_tool_to_openai(t) for t in tools]
+          └─ investigate(session, alert, tools, fixture_id)
+                └─ OpenAI(base_url=OLLAMA_BASE_URL, api_key="ollama")
+                └─ for turn in range(MAX_TURNS):
+                      └─ client.chat.completions.create(...)  → Ollama response
+                      └─ for each tool_call in msg.tool_calls:
+                            └─ session.call_tool(name, args)  → MCP result
+                            └─ _parse_mcp_output(result)      → dict
+                            └─ _emit({"event": "tool_call", ...})
+                └─ _emit({"event": "final_answer", ...})
+                └─ _emit({"event": "run_complete", ...})
 """
 
 # ─────────────────────────────────────────────────────

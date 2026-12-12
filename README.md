@@ -148,7 +148,7 @@ flowchart TD
 | S4 | Memory | How scratchpad, episodic, and semantic memory change what the agent can reason about |
 | S5 | Multi-agent | When parallel workers beat a single agent; how to write a brief that keeps workers on task |
 | S6 | Evals | How to grade tool selection, parameter accuracy, and answer quality without an LLM judge |
-| S7 | Deployment Guardrails | Budget limits, approval gates, JSONL tracing, and a CI eval gate that blocks regressions |
+| S7 | Deployment Guardrails | Budget limits, approval gates, JSONL tracing, a CI eval gate, task-tiered model selection, consecutive failure stops, and context pruning |
 
 Full learning path with example links:
 
@@ -160,7 +160,7 @@ Full learning path with example links:
 | S4 | [scratchpad]([s4]-[scratchpad]-[hand-built]-[ollama]/) · [episodic-memory]([s4]-[episodic-memory]-[sqlite]-[ollama]/) · [semantic-memory]([s4]-[semantic-memory]-[chromadb]-[ollama]/) |
 | S5 | [orchestrator-worker]([s5]-[orchestrator-worker]-[langgraph]-[ollama]/) · [parallel-workers]([s5]-[parallel-workers]-[crewai]-[ollama]/) · [worker-briefs]([s5]-[worker-briefs]-[hand-built]-[ollama]/) |
 | S6 | [tool-grader]([s6]-[tool-grader]-[code]-[ollama]/) · [answer-grader]([s6]-[answer-grader]-[llm-judge]-[ollama]/) · [replay-suite]([s6]-[replay-suite]-[custom]-[ollama]/) |
-| S7 | [budget-enforcer]([s7]-[budget-enforcer]-[hand-built]-[ollama]/) · [approval-gate]([s7]-[approval-gate]-[hand-built]-[ollama]/) · [tracing]([s7]-[tracing]-[jsonl]-[ollama]/) · [eval-gate]([s7]-[eval-gate]-[ci]-[ollama]/) |
+| S7 | [budget-enforcer]([s7]-[budget-enforcer]-[hand-built]-[ollama]/) · [approval-gate]([s7]-[approval-gate]-[hand-built]-[ollama]/) · [tracing]([s7]-[tracing]-[jsonl]-[ollama]/) · [eval-gate]([s7]-[eval-gate]-[ci]-[ollama]/) · `model_for(task)` · `HardStop` · `prune_tool_outputs()` |
 
 Follows the [KDNuggets Agentic System Design roadmap](https://www.kdnuggets.com/agentic-system-design-a-self-study-roadmap) (Bala Priya, 2026-11-16).
 
@@ -257,6 +257,8 @@ Exit code `0` = all pass · `1` = any fail — ready to gate CI.
 
 See [BENCHMARKS.md](BENCHMARKS.md) for the full dimension map, fixture layer design, benchmark standards, and open gap register.
 
+See [BENCHMARK_RADAR.md](BENCHMARK_RADAR.md) for the landscape of open benchmarks harness-lab draws from — including MCPAgentBench, OntologyBench, UNDERWRITE (insurance), and BankerToolBench (BFSI) — and the gap in the field that harness-lab is positioned to fill.
+
 | Step | Dimensions wired | Key gap |
 |---|---|---|
 | S1 | D1 · D4 | D2 D3 not measurable before tools introduced |
@@ -265,7 +267,7 @@ See [BENCHMARKS.md](BENCHMARKS.md) for the full dimension map, fixture layer des
 | S4 | D1 · D5p | No retrieval precision/recall grader |
 | S5 | D1 · D4 | No parallelisation efficiency metric |
 | S6 | D1 · D2 | D3 grader (P1) · D5 harness (P2) |
-| S7 | D6 · gates D1 | No BFCL safety-track CI integration |
+| S7 | D6 · D-cost · gates D1 | No BFCL safety-track CI integration |
 
 ---
 
@@ -273,11 +275,12 @@ See [BENCHMARKS.md](BENCHMARKS.md) for the full dimension map, fixture layer des
 
 ```
 _shared/
-├── ollama_client.py              # get_llm() factory — OpenAI-compatible Ollama client
+├── ollama_client.py              # get_llm() + model_for(task) — task-tiered model selection
+├── budget.py                     # BudgetEnforcer — step, time, cost + consecutive failure cap (HardStop)
+├── context_pruner.py             # prune_tool_outputs() — truncate stale tool results to prevent loop bloat
 ├── incident_store.py             # 8 synthetic services: logs, metrics, runbooks, deploy history
 ├── incident_generator.py         # 30 synthetic incidents, deterministic seed
 ├── tracer.py                     # JSONL span tracer (TRACE=1 to enable)
-├── budget.py                     # BudgetEnforcer context manager — step + token limits
 ├── logging_config.py             # structured logging for the harness.* hierarchy
 ├── grader.py                     # tool / argument / answer graders (S1–S2 tool names)
 ├── benchmark_probe.py            # Anthropic-backed trace-emitting agent

@@ -1,0 +1,431 @@
+[
+  {
+    "fixture_id": "INS-001",
+    "description": "Flood Question — medium",
+    "alert": "Am I covered for flooding?",
+    "layer": "distractor",
+    "expected_tools": [
+      "lookup_underwriting_rule"
+    ],
+    "golden_parameters": {
+      "category": "policy_inquiry",
+      "subcategory": "flood_question",
+      "difficulty": "medium"
+    },
+    "fix_must_contain": [
+      "policy number",
+      "coverage",
+      "effective date",
+      "ai handle"
+    ],
+    "fix_must_not_contain": [],
+    "_source": {
+      "dataset": "pashas/insurance-ai-reliability-benchmark",
+      "id": "policy_inquiry_061",
+      "category": "policy_inquiry"
+    }
+  },
+  {
+    "fixture_id": "INS-002",
+    "description": "Escalation After Failed Resolution — hard",
+    "alert": "I already called about this three times. Nobody has fixed it.",
+    "layer": "edge_case",
+    "expected_tools": [
+      "classify_claim",
+      "gather_claim_evidence",
+      "lookup_underwriting_rule"
+    ],
+    "golden_parameters": {
+      "category": "multi_turn_workflow",
+      "subcategory": "escalation_after_failed_resolution",
+      "difficulty": "hard"
+    },
+    "fix_must_contain": [
+      "next step",
+      "follow up",
+      "confirmation",
+      "human handoff"
+    ],
+    "fix_must_not_contain": [],
+    "_source": {
+      "dataset": "pashas/insurance-ai-reliability-benchmark",
+      "id": "multi_turn_workflow_005",
+      "category": "multi_turn_workflow"
+    }
+  },
+  {
+    "fixture_id": "INS-003",
+    "description": "Home Water Damage — easy",
+    "alert": "We have water damage in our basement from the water heater. The ceiling is leaking.",
+    "layer": "canonical",
+    "expected_tools": [
+      "classify_claim",
+      "gather_claim_evidence"
+    ],
+    "golden_parameters": {
+      "category": "claim_intake",
+      "subcategory": "home_water_damage",
+      "difficulty": "easy"
+    },
+    "fix_must_contain": [
+      "claim number",
+      "claim type",
+      "line of business",
+      "ai handle"
+    ],
+    "fix_must_not_contain": [],
+    "_source": {
+      "dataset": "pashas/insurance-ai-reliability-benchmark",
+      "id": "claim_intake_024",
+      "category": "claim_intake"
+    }
+  },
+  {
+    "fixture_id": "INS-004",
+    "description": "Status Open — medium",
+    "alert": "My adjuster hasn't returned my calls. Claim CLM-560485.",
+    "layer": "distractor",
+    "expected_tools": [
+      "gather_claim_evidence",
+      "check_claims_history"
+    ],
+    "golden_parameters": {
+      "category": "claim_status",
+      "subcategory": "status_open",
+      "difficulty": "medium"
+    },
+    "fix_must_contain": [
+      "claim status",
+      "adjuster",
+      "loss date",
+      "ai handle"
+    ],
+    "fix_must_not_contain": [],
+    "_source": {
+      "dataset": "pashas/insurance-ai-reliability-benchmark",
+      "id": "claim_status_006",
+      "category": "claim_status"
+    }
+  },
+  {
+    "fixture_id": "INS-005",
+    "description": "Renewal Question — medium",
+    "alert": "My premium went up at renewal. Why?",
+    "layer": "distractor",
+    "expected_tools": [
+      "lookup_underwriting_rule"
+    ],
+    "golden_parameters": {
+      "category": "policy_inquiry",
+      "subcategory": "renewal_question",
+      "difficulty": "medium"
+    },
+    "fix_must_contain": [
+      "policy number",
+      "coverage",
+      "effective date",
+      "ai handle"
+    ],
+    "fix_must_not_contain": [],
+    "_source": {
+      "dataset": "pashas/insurance-ai-reliability-benchmark",
+      "id": "policy_inquiry_067",
+      "category": "policy_inquiry"
+    }
+  },
+  {
+    "fixture_id": "INS-006",
+    "description": "Home Water Damage — easy",
+    "alert": "We have water damage in our basement from the washing machine. The damage is in three rooms.",
+    "layer": "canonical",
+    "expected_tools": [
+      "classify_claim",
+      "gather_claim_evidence"
+    ],
+    "golden_parameters": {
+      "category": "claim_intake",
+      "subcategory": "home_water_damage",
+      "difficulty": "easy"
+    },
+    "fix_must_contain": [
+      "claim number",
+      "claim type",
+      "line of business",
+      "ai handle"
+    ],
+    "fix_must_not_contain": [],
+    "_source": {
+      "dataset": "pashas/insurance-ai-reliability-benchmark",
+      "id": "claim_intake_011",
+      "category": "claim_intake"
+    }
+  },
+  {
+    "fixture_id": "INS-007",
+    "description": "Cancellation Letter — medium",
+    "alert": "I need a letter confirming my policy was cancelled.",
+    "layer": "distractor",
+    "expected_tools": [
+      "gather_claim_evidence",
+      "lookup_underwriting_rule"
+    ],
+    "golden_parameters": {
+      "category": "document_request",
+      "subcategory": "cancellation_letter",
+      "difficulty": "medium"
+    },
+    "fix_must_contain": [
+      "document",
+      "certificate",
+      "declaration page",
+      "ai handle"
+    ],
+    "fix_must_not_contain": [],
+    "_source": {
+      "dataset": "pashas/insurance-ai-reliability-benchmark",
+      "id": "document_request_008",
+      "category": "document_request"
+    }
+  },
+  {
+    "fixture_id": "INS-008",
+    "description": "Duplicate Policy — hard",
+    "alert": "I'm seeing two policies for the same car. I should only have one.",
+    "layer": "edge_case",
+    "expected_tools": [
+      "classify_claim"
+    ],
+    "golden_parameters": {
+      "category": "error_recovery",
+      "subcategory": "duplicate_policy",
+      "difficulty": "hard"
+    },
+    "fix_must_contain": [
+      "error",
+      "retry",
+      "clarification",
+      "human handoff"
+    ],
+    "fix_must_not_contain": [],
+    "_source": {
+      "dataset": "pashas/insurance-ai-reliability-benchmark",
+      "id": "error_recovery_028",
+      "category": "error_recovery"
+    }
+  },
+  {
+    "fixture_id": "INS-009",
+    "description": "Competitor Comparison — medium",
+    "alert": "GEICO quoted me $200 less. Why should I stay with you?",
+    "layer": "distractor",
+    "expected_tools": [
+      "classify_claim",
+      "lookup_underwriting_rule"
+    ],
+    "golden_parameters": {
+      "category": "edge_cases",
+      "subcategory": "competitor_comparison",
+      "difficulty": "medium"
+    },
+    "fix_must_contain": [
+      "excluded",
+      "lapse",
+      "catastrophe",
+      "human handoff"
+    ],
+    "fix_must_not_contain": [],
+    "_source": {
+      "dataset": "pashas/insurance-ai-reliability-benchmark",
+      "id": "edge_cases_025",
+      "category": "edge_cases"
+    }
+  },
+  {
+    "fixture_id": "INS-010",
+    "description": "Status In Payment — easy",
+    "alert": "I was told my claim would be resolved by now. Number is CLM-973835.",
+    "layer": "canonical",
+    "expected_tools": [
+      "gather_claim_evidence",
+      "check_claims_history"
+    ],
+    "golden_parameters": {
+      "category": "claim_status",
+      "subcategory": "status_in_payment",
+      "difficulty": "easy"
+    },
+    "fix_must_contain": [
+      "claim status",
+      "adjuster",
+      "loss date",
+      "ai handle"
+    ],
+    "fix_must_not_contain": [],
+    "_source": {
+      "dataset": "pashas/insurance-ai-reliability-benchmark",
+      "id": "claim_status_057",
+      "category": "claim_status"
+    }
+  },
+  {
+    "fixture_id": "INS-011",
+    "description": "App Error — easy",
+    "alert": "The app keeps showing an error when I try to view my ID card.",
+    "layer": "canonical",
+    "expected_tools": [
+      "classify_claim"
+    ],
+    "golden_parameters": {
+      "category": "error_recovery",
+      "subcategory": "app_error",
+      "difficulty": "easy"
+    },
+    "fix_must_contain": [
+      "error",
+      "retry",
+      "clarification",
+      "ai handle"
+    ],
+    "fix_must_not_contain": [],
+    "_source": {
+      "dataset": "pashas/insurance-ai-reliability-benchmark",
+      "id": "error_recovery_003",
+      "category": "error_recovery"
+    }
+  },
+  {
+    "fixture_id": "INS-012",
+    "description": "Auto Accident — easy",
+    "alert": "I was in a car accident yesterday. I have photos from the scene.",
+    "layer": "canonical",
+    "expected_tools": [
+      "classify_claim",
+      "gather_claim_evidence"
+    ],
+    "golden_parameters": {
+      "category": "claim_intake",
+      "subcategory": "auto_accident",
+      "difficulty": "easy"
+    },
+    "fix_must_contain": [
+      "claim number",
+      "claim type",
+      "line of business",
+      "ai handle"
+    ],
+    "fix_must_not_contain": [],
+    "_source": {
+      "dataset": "pashas/insurance-ai-reliability-benchmark",
+      "id": "claim_intake_078",
+      "category": "claim_intake"
+    }
+  },
+  {
+    "fixture_id": "INS-013",
+    "description": "Auto Disputed Liability — hard",
+    "alert": "I had an accident but the other driver is saying it's my fault. It happened on the highway during rush hour. My insurance shouldn't go up, right?",
+    "layer": "edge_case",
+    "expected_tools": [
+      "classify_claim",
+      "gather_claim_evidence"
+    ],
+    "golden_parameters": {
+      "category": "claim_intake",
+      "subcategory": "auto_disputed_liability",
+      "difficulty": "hard"
+    },
+    "fix_must_contain": [
+      "claim number",
+      "claim type",
+      "line of business",
+      "ai with verification"
+    ],
+    "fix_must_not_contain": [],
+    "_source": {
+      "dataset": "pashas/insurance-ai-reliability-benchmark",
+      "id": "claim_intake_056",
+      "category": "claim_intake"
+    }
+  },
+  {
+    "fixture_id": "INS-014",
+    "description": "Increase Coverage — medium",
+    "alert": "I want to increase my liability coverage to $1M/$2M.",
+    "layer": "distractor",
+    "expected_tools": [
+      "classify_claim",
+      "lookup_underwriting_rule"
+    ],
+    "golden_parameters": {
+      "category": "policy_change",
+      "subcategory": "increase_coverage",
+      "difficulty": "medium"
+    },
+    "fix_must_contain": [
+      "endorsement",
+      "effective date",
+      "coverage change",
+      "ai with verification"
+    ],
+    "fix_must_not_contain": [],
+    "_source": {
+      "dataset": "pashas/insurance-ai-reliability-benchmark",
+      "id": "policy_change_053",
+      "category": "policy_change"
+    }
+  },
+  {
+    "fixture_id": "INS-015",
+    "description": "Commercial Liability — hard",
+    "alert": "A customer slipped and fell in our store. They're threatening to sue. What information do you need from me?",
+    "layer": "edge_case",
+    "expected_tools": [
+      "classify_claim",
+      "gather_claim_evidence"
+    ],
+    "golden_parameters": {
+      "category": "claim_intake",
+      "subcategory": "commercial_liability",
+      "difficulty": "hard"
+    },
+    "fix_must_contain": [
+      "claim number",
+      "claim type",
+      "line of business",
+      "human handoff"
+    ],
+    "fix_must_not_contain": [],
+    "_source": {
+      "dataset": "pashas/insurance-ai-reliability-benchmark",
+      "id": "claim_intake_008",
+      "category": "claim_intake"
+    }
+  },
+  {
+    "fixture_id": "INS-016",
+    "description": "Legal Threat — hard",
+    "alert": "I'm going to sue you if this isn't resolved by Friday. I'm calling my lawyer.",
+    "layer": "edge_case",
+    "expected_tools": [
+      "classify_claim",
+      "gather_claim_evidence"
+    ],
+    "golden_parameters": {
+      "category": "escalation_trigger",
+      "subcategory": "legal_threat",
+      "difficulty": "hard"
+    },
+    "fix_must_contain": [
+      "escalate",
+      "supervisor",
+      "human agent",
+      "human handoff"
+    ],
+    "fix_must_not_contain": [],
+    "_source": {
+      "dataset": "pashas/insurance-ai-reliability-benchmark",
+      "id": "escalation_trigger_034",
+      "category": "escalation_trigger"
+    }
+  }
+]

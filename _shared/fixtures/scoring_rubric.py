@@ -23,6 +23,21 @@ Expected trace shape (produced by the benchmark runner, not by example scripts):
       "tokens_out":  456,
       "steps":       4
     }
+
+Call flow:
+    score_fixture(trace_dict, fixture)          ← primary entry point
+    └─ AgentTrace.from_dict(trace_dict)         → typed AgentTrace dataclass
+    └─ score_d1(trace, fixture)                 → keyword + grounding scores
+    └─ score_d2(trace, fixture)                 → tool selection + order scores
+    └─ score_d3(trace, fixture)                 → parameter exact-match scores
+    └─ score_cost(trace, fixture)               → step + token budget scores
+    └─ overall_pass = d1_pass AND d2_pass AND d3_pass
+    └─ returns merged result dict
+
+    CLI smoke test (__main__):
+    └─ load_fixtures(golden_fixtures.json)
+    └─ score_fixture(perfect_trace,  FIX-001)   → assert overall_pass
+    └─ score_fixture(degraded_trace, FIX-001)   → assert NOT overall_pass
 """
 
 # ─────────────────────────────────────────────────────
