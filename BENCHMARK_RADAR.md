@@ -170,6 +170,8 @@ python3 _shared/benchmark.py \
 
 A drop in D2 (tool selection accuracy) between `clean.json` and `distractor.json` reveals over-reliance on tool scarcity. Per MCPAgentBench: models struggle more with plausible distractors than clearly wrong tools.
 
+**Results:** see [results/FINDINGS.md — EXP-001](results/FINDINGS.md).
+
 ---
 
 ### 2. HuggingFace Insurance Reliability Benchmark → fixture set

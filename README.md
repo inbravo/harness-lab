@@ -8,6 +8,34 @@ harness-lab is a learning lab for AI agents. It teaches you how to build, improv
 
 ---
 
+## How to follow this repo
+
+If you are new here, do not start by running code. Start by understanding the shape of the journey.
+
+```mermaid
+graph LR
+    W1[Week 1\nFixed Pipeline] --> W2[Week 2\nReAct Loop]
+    W2 --> W3[Week 3\nMCP Protocol]
+    W3 --> W4[Week 4\nBenchmark]
+    W4 --> W5[Week 5\nMemory & Multi-Agent]
+    W5 --> W6[Week 6\nEvals & Domain Extension]
+```
+
+Each week builds on the last. The scenario never changes — only the agent architecture changes. That is what makes the trade-offs visible.
+
+| Week | What you learn | Key question it answers |
+|---|---|---|
+| 1 | Fixed pipeline | Why does tool order matter? |
+| 2 | ReAct loop | How does an agent decide what to do next? |
+| 3 | MCP protocol | Why do tools need to be services, not functions? |
+| 4 | Benchmarking | How do you measure whether the agent actually improved? |
+| 5 | Memory + multi-agent | When does one agent hit its limits? |
+| 6 | Evals, guardrails, domain packs | How do you take this to a new industry? |
+
+**→ Full day-by-day plan with commands and checkpoints: [LEARNING_PLAN.md](LEARNING_PLAN.md)**
+
+---
+
 ## The Scenario
 
 A production system fires an alert at 2 a.m.:
