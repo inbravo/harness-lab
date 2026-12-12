@@ -24,6 +24,43 @@ flowchart LR
 
 > LLM labels each subtask as fixed or open-ended and builds a JSON task graph before execution.
 
+## Files
+
+| File | Purpose |
+|---|---|
+| `decompose.py` | Main agent — decomposes alert into task graph, executes each task |
+
+## Run
+
+```bash
+cd [s1]-[decomposition]-[hand-built]-[ollama]
+python decompose.py
+```
+
+```bash
+# Custom alert
+python decompose.py "ALERT: db-primary replication lag 45 minutes. Severity: P1."
+```
+
+**Output:**
+
+```
+── task graph ──────────────────────────────────
+  ■ [t1] classify_incident  — Determine category and service
+  ■ [t2] gather_evidence    — Pull logs and metrics
+  ○ [t3] lookup_runbook     — Get investigation procedure
+  ○ [t4] synthesise         — Write final answer
+
+── final answer ────────────────────────────────
+FINAL_ANSWER: ...
+```
+
+`■` = fixed (deterministic lookup, no LLM)  `○` = open-ended (LLM reasoning)
+
+## Key idea
+
+The decomposition step runs before any tool call. The LLM labels each subtask as `fixed` (deterministic — route to a function) or `open-ended` (needs reasoning — call the LLM). This separates planning from execution and avoids burning LLM tokens on work that doesn't need it.
+
 ## Status
 
-`TODO` — implement `decompose.py`
+`Ready` — `decompose.py` implemented

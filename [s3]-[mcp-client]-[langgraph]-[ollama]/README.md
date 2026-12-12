@@ -29,6 +29,54 @@ s3-mcp-server]
 
 > LangGraph agent wraps the MCP server tools via langchain-mcp-adapters over stdio transport.
 
+## Files
+
+| File | Purpose |
+|---|---|
+| `agent.py` | LangGraph ReAct agent — connects to FastMCP server via stdio, runs investigation |
+
+## Run
+
+```bash
+cd [s3]-[mcp-client]-[langgraph]-[ollama]
+python agent.py
+```
+
+```bash
+python agent.py "ALERT: auth-service returning 401 for all requests. Severity: P1."
+```
+
+The agent automatically launches `[s3]-[mcp-server]-[fastmcp]-[ollama]/server.py` as a subprocess via stdio. No separate server startup needed.
+
+**Output:**
+
+```
+Alert: ALERT: payment-api pod restarted 3 times ...
+
+── result ──────────────────────────────────────
+FINAL_ANSWER: OOM kill — heap exceeded memory limit
+EVIDENCE: classify_incident, gather_evidence, lookup_runbook
+PROPOSED_FIX: Increase memory limit from 512Mi to 1Gi
+
+Steps: 3  |  Tools: ['classify_incident', 'gather_evidence', 'lookup_runbook']
+Elapsed: 6.2s
+```
+
+## Key differences vs S1 dynamic-agent
+
+| | S1 dynamic-agent | S3 MCP client |
+|---|---|---|
+| Tool source | `@tool` functions imported in-process | MCP server launched as subprocess |
+| Transport | Direct Python call | JSON-RPC over stdin/stdout |
+| Coupling | LangGraph + tools in same file | Client file knows nothing about tool internals |
+| Swap server | Requires code change | Change `SERVER_CONFIG` path |
+
+## Dependencies
+
+```bash
+pip install langgraph langchain-mcp-adapters
+```
+
 ## Status
 
-`TODO` — implement `agent.py` (requires s3-mcp-server running)
+`Ready` — `agent.py` implemented (requires FastMCP server at `[s3]-[mcp-server]-[fastmcp]-[ollama]/server.py`)

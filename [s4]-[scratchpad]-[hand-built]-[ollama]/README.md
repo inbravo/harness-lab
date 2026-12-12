@@ -34,6 +34,55 @@ keep open + confirmed]
 
 > In-context scratchpad compacted when it exceeds 1 000 tokens — keeps only open questions and confirmed facts.
 
+## Files
+
+| File | Purpose |
+|---|---|
+| `agent.py` | ReAct agent with `write_scratchpad` and `read_scratchpad` tools |
+
+## Run
+
+```bash
+cd [s4]-[scratchpad]-[hand-built]-[ollama]
+python agent.py
+```
+
+```bash
+python agent.py "ALERT: db-primary replication lag 45 minutes. Severity: P1."
+```
+
+**Output:**
+
+```
+── result ──────────────────────────────────────
+FINAL_ANSWER: Replication lag caused by high write throughput on db-primary ...
+EVIDENCE: search_logs, check_metrics, write_scratchpad (×2)
+PROPOSED_FIX: Throttle writes or add replica capacity
+
+── scratchpad (what the agent wrote to itself) ─
+  1. Hypothesis: replication lag due to write volume — check metrics
+  2. Confirmed: connections_active 498/500 — write saturation confirmed
+```
+
+## How the scratchpad works
+
+Two extra tools are added to the standard evidence tools:
+
+```python
+write_scratchpad(text)  # append a note — returns {written: True, total_notes: N}
+read_scratchpad()       # read all notes — returns {scratchpad: "1. ...\n2. ..."}
+```
+
+The scratchpad lives in a Python list inside `run()`. It is **not persisted** — it vanishes when the run ends. That is the key contrast with episodic memory (SQLite) and semantic memory (ChromaDB).
+
+## Contrast with other S4 patterns
+
+| Pattern | Persists? | Retrieval | Use when |
+|---|---|---|---|
+| Scratchpad | No (in-run only) | Read all | Tracking hypotheses within one run |
+| Episodic (SQLite) | Yes | Keyword by service/category | "Have I seen this before?" |
+| Semantic (ChromaDB) | Yes | Vector similarity | "Which runbook fits this alert?" |
+
 ## Status
 
-`TODO` — implement `agent.py`
+`Ready` — `agent.py` implemented

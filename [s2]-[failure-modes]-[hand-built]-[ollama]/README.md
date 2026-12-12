@@ -37,6 +37,44 @@ flowchart TD
 
 > Five deliberate failure injections into the ReAct loop, each with a targeted fix.
 
+## Files
+
+| File | Purpose |
+|---|---|
+| `failure_modes.py` | Five failure injections with targeted fixes |
+
+## Run
+
+```bash
+cd [s2]-[failure-modes]-[hand-built]-[ollama]
+python failure_modes.py          # run all 5 modes
+```
+
+```bash
+python failure_modes.py --mode F1    # bad JSON only
+python failure_modes.py --mode F3    # early final answer only
+```
+
+**Output (per mode):**
+
+```
+────────────────────────────────────────────────────────────
+  F1 — Malformed JSON arguments
+────────────────────────────────────────────────────────────
+  ✓ Status: recovered  |  Steps: 4
+  FINAL_ANSWER: OOM kill caused by insufficient memory limit ...
+```
+
+## Failure modes implemented
+
+| Mode | Injection | Fix |
+|---|---|---|
+| F1 | Force `{bad json` as tool arguments on step 0 | Catch `JSONDecodeError`, inject schema hint |
+| F2 | Inject identical tool call a second time | Detect repeated `name:args` key, skip + notify |
+| F3 | Accept `FINAL_ANSWER` before any tool call | Require `tools_called > 0` before accepting |
+| F4 | No `FINAL_ANSWER` after 3 steps | Inject forced summary prompt at step N |
+| F5 | Reject unknown tool name from LLM | Validate tool name, return error observation |
+
 ## Status
 
-`TODO` — implement `failure_modes.py`
+`Ready` — `failure_modes.py` implemented

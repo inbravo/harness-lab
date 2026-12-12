@@ -41,6 +41,46 @@ mcp-python stdio]
 
 > Six incident-domain tools exposed via MCP stdio transport using the Python MCP SDK.
 
+## Files
+
+| File | Purpose |
+|---|---|
+| `server.py` | MCP server — 4 tools via the low-level `mcp` Python SDK |
+
+## Tools implemented
+
+| Tool | Input | Returns |
+|---|---|---|
+| `classify_incident` | `alert: str` | `{category, severity, affected_service, confidence}` |
+| `gather_evidence` | `service, category` | `{logs[], metrics{}}` |
+| `lookup_runbook` | `category, service` | runbook steps and escalation path |
+| `check_deploy_history` | `service` | `{recent_deploys[]}` |
+
+## Run
+
+```bash
+cd [s3]-[mcp-server]-[mcp-python]-[ollama]
+python server.py              # stdio transport — connect from any MCP client
+python server.py --list-tools # print tool names and exit
+```
+
+## FastMCP vs mcp Python SDK — what this file shows
+
+| | FastMCP (`[s3]-[mcp-server]-[fastmcp]`) | mcp Python SDK (this file) |
+|---|---|---|
+| Decorator | `@mcp.tool()` | `@server.list_tools()` + `@server.call_tool()` |
+| Tool registry | Auto from decorator | Manual `types.Tool(name, description, inputSchema)` |
+| Server start | `mcp.run("stdio")` | `async with stdio_server() as (r,w): await server.run(r,w,...)` |
+| Abstraction | High — framework hides JSON-RPC | Low — you see the raw handler pattern |
+
+The function bodies are identical. The difference is in how tools are declared and dispatched.
+
+## Dependencies
+
+```bash
+pip install 'mcp[cli]'
+```
+
 ## Status
 
-`TODO` — implement `server.py`
+`Ready` — `server.py` implemented (4 tools via mcp Python SDK)

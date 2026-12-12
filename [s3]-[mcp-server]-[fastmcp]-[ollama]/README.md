@@ -65,6 +65,13 @@ flowchart LR
 
 Resources are **data Claude can browse** — read without a tool call. This is the key MCP concept that plain tool-calling doesn't have.
 
+## Files
+
+| File | Purpose |
+|---|---|
+| `server.py` | Standard server — 4 real tools + 2 resources |
+| `server_with_distractors.py` | Benchmark variant — 4 real + 6 distractor tools (10 total) |
+
 ## Run
 
 ```bash
@@ -75,6 +82,12 @@ python server.py --list-tools
 ```bash
 # run as stdio MCP server (wire to Claude Desktop or mcp CLI)
 python server.py
+```
+
+```bash
+# distractor benchmark: 6 plausible-but-wrong tools alongside the 4 real ones
+python server_with_distractors.py
+python server_with_distractors.py --list-tools   # see all 10 tools
 ```
 
 ## Test with mcp dev inspector
