@@ -49,30 +49,42 @@ python3 _shared/benchmark.py --dry-run
 **Theme:** Understand what an agent is, what a tool is, and why the order of tool calls matters.
 
 ### Day 1 — Read the scenario
-- Read `README.md` fully (20 min)
-- Read `_shared/incident_store.py` — this is the data the agent works with
+- Read [README.md](README.md) fully (20 min)
+- Read [_shared/incident_store.py](_shared/incident_store.py) — this is the synthetic data the agent works with
 - **Question to answer:** What are the 4 tools? What does each return?
 
 ### Day 2 — Run the fixed pipeline
+
+→ Read first: [[s1]-[fixed-pipeline] README]([s1]-[fixed-pipeline]-[hand-built]-[ollama]/README.md)
+
 ```bash
 cd [s1]-[fixed-pipeline]-[hand-built]-[ollama]
-python3 agent.py
+python3 pipeline.py
 ```
-- Read the code before running. Trace the tool call sequence in your head first.
-- **Question to answer:** What happens if the alert is about a database issue but the pipeline always calls `lookup_runbook("network")`?
+
+Code: [[s1]-[fixed-pipeline]-[hand-built]-[ollama]/pipeline.py]([s1]-[fixed-pipeline]-[hand-built]-[ollama]/pipeline.py)
+
+Read the code before running. Trace the tool call sequence in your head first.
+**Question to answer:** What happens if the alert is about a database issue but the pipeline always calls `lookup_runbook("network")`?
 
 ### Day 3 — Break it intentionally
-- Edit `agent.py`: swap the order of `gather_evidence` and `classify_incident`
+- Edit [pipeline.py]([s1]-[fixed-pipeline]-[hand-built]-[ollama]/pipeline.py): swap the order of `gather_evidence` and `classify_incident`
 - Run again. What breaks? Why?
 - Restore the original order.
 - **Insight:** Fixed pipelines are brittle. The order is hard-coded, not reasoned.
 
 ### Day 4 — Read the decomposition variant
+
+→ Read first: [[s1]-[decomposition] README]([s1]-[decomposition]-[hand-built]-[ollama]/README.md)
+
 ```bash
 cd [s1]-[decomposition]-[hand-built]-[ollama]
-python3 agent.py
+python3 decompose.py
 ```
-- Compare to the fixed pipeline. What is different about how the task is broken down?
+
+Code: [[s1]-[decomposition]-[hand-built]-[ollama]/decompose.py]([s1]-[decomposition]-[hand-built]-[ollama]/decompose.py)
+
+Compare to the fixed pipeline. What is different about how the task is broken down? Look for the `■`/`○` labels in the output — those are "fixed" vs "open-ended" tasks.
 
 ### Day 5 — Week 1 checkpoint
 Write (in a text file or notebook) answers to:
@@ -89,12 +101,18 @@ Write (in a text file or notebook) answers to:
 **Theme:** The agent decides which tool to call next based on what it has seen so far — not a pre-written script.
 
 ### Day 1 — Run the dynamic agent
+
+→ Read first: [[s1]-[dynamic-agent] README]([s1]-[dynamic-agent]-[langgraph]-[ollama]/README.md)
+
 ```bash
 cd [s1]-[dynamic-agent]-[langgraph]-[ollama]
 python3 agent.py
 ```
-- Watch the tool calls appear one by one. The model is deciding each step.
-- Read `agent.py` and find where the LLM decides the next tool.
+
+Code: [[s1]-[dynamic-agent]-[langgraph]-[ollama]/agent.py]([s1]-[dynamic-agent]-[langgraph]-[ollama]/agent.py)
+
+Watch the tool calls appear one by one. The model is deciding each step.
+Find where the LLM decides the next tool.
 
 ### Day 2 — Trace the loop manually
 - Run again with a different alert (edit the input string in `agent.py`)
@@ -102,28 +120,47 @@ python3 agent.py
 - **Question:** How does the agent know when to stop?
 
 ### Day 3 — The raw ReAct loop (no framework)
+
+→ Read first: [[s2]-[react-loop] README]([s2]-[react-loop]-[hand-built]-[ollama]/README.md)
+
 ```bash
 cd [s2]-[react-loop]-[hand-built]-[ollama]
 python3 agent.py
 ```
-- This does the same thing as S1 dynamic but without LangGraph.
-- Compare the two implementations. What does LangGraph give you for free?
+
+Code: [[s2]-[react-loop]-[hand-built]-[ollama]/agent.py]([s2]-[react-loop]-[hand-built]-[ollama]/agent.py)
+
+This does the same thing as S1 dynamic but without LangGraph.
+Compare the two implementations. What does LangGraph give you for free?
 
 ### Day 4 — Failure modes
+
+→ Read first: [[s2]-[failure-modes] README]([s2]-[failure-modes]-[hand-built]-[ollama]/README.md)
+
 ```bash
 cd [s2]-[failure-modes]-[hand-built]-[ollama]
-python3 agent.py
+python3 failure_modes.py           # run all 5 failure modes
+python3 failure_modes.py --mode F3 # early final answer only
 ```
-- Read `agent.py` before running. What failure is it demonstrating?
-- **Common failures:** hallucinated tool calls, infinite loops, wrong parameters.
+
+Code: [[s2]-[failure-modes]-[hand-built]-[ollama]/failure_modes.py]([s2]-[failure-modes]-[hand-built]-[ollama]/failure_modes.py)
+
+Read the code before running. What failure is each mode demonstrating?
+**Common failures:** hallucinated tool calls, infinite loops, wrong parameters.
 
 ### Day 5 — Loop tracing
+
+→ Read first: [[s2]-[loop-tracing] README]([s2]-[loop-tracing]-[hand-built]-[ollama]/README.md)
+
 ```bash
 cd [s2]-[loop-tracing]-[hand-built]-[ollama]
-python3 agent.py
+python3 agent.py        # run investigation, writes trace file
+python3 viewer.py       # render the latest trace as a call tree
 ```
-- This version logs every turn in detail.
-- **Week 2 checkpoint:** Can you read the trace and say at each turn: what did the model think, what did it do, and what did it learn?
+
+Code: [[s2]-[loop-tracing]-[hand-built]-[ollama]/agent.py]([s2]-[loop-tracing]-[hand-built]-[ollama]/agent.py) · [viewer.py]([s2]-[loop-tracing]-[hand-built]-[ollama]/viewer.py)
+
+**Week 2 checkpoint:** Can you read the call tree and say at each step: what did the model think, what did it do, and what did it observe?
 
 ---
 
@@ -132,44 +169,73 @@ python3 agent.py
 **Theme:** Tools become services. Any client — not just this Python script — can call them.
 
 ### Day 1 — What is MCP?
-- Read the top of `[s3]-[mcp-server]-[fastmcp]-[ollama]/server.py` (the docstring only)
-- Key concepts to understand: stdio transport · JSON-RPC · tool descriptors · `@mcp.tool()`
-- **Question:** What is the difference between calling a Python function and calling an MCP tool?
 
-### Day 2 — Run the MCP server standalone
+→ Read first: [[s3]-[mcp-server]-[fastmcp] README]([s3]-[mcp-server]-[fastmcp]-[ollama]/README.md)
+
+Read the top of [server.py]([s3]-[mcp-server]-[fastmcp]-[ollama]/server.py) (the docstring only).
+Key concepts: stdio transport · JSON-RPC · tool descriptors · `@mcp.tool()`
+**Question:** What is the difference between calling a Python function and calling an MCP tool?
+
+### Day 2 — Run the MCP server and client
+
 ```bash
+# List tools without starting a client
 cd [s3]-[mcp-server]-[fastmcp]-[ollama]
 python3 server.py --list-tools
 ```
-- Then connect a client:
+
 ```bash
+# Run the LangGraph client — it auto-launches the server
 cd [s3]-[mcp-client]-[langgraph]-[ollama]
 python3 agent.py
 ```
-- The client doesn't import `server.py` — it talks to it over stdio.
+
+→ Read first: [[s3]-[mcp-client] README]([s3]-[mcp-client]-[langgraph]-[ollama]/README.md)
+
+Code: [[s3]-[mcp-server]-[fastmcp]-[ollama]/server.py]([s3]-[mcp-server]-[fastmcp]-[ollama]/server.py) · [[s3]-[mcp-client]-[langgraph]-[ollama]/agent.py]([s3]-[mcp-client]-[langgraph]-[ollama]/agent.py)
+
+The client does not import `server.py` — it launches it as a subprocess and talks to it over stdio.
 
 ### Day 3 — Tool design matters
+
+→ Read first: [[s3]-[tool-design] README]([s3]-[tool-design]-[hand-built]-[ollama]/README.md)
+
 ```bash
 cd [s3]-[tool-design]-[hand-built]-[ollama]
-python3 agent.py
+python3 tool_design.py
 ```
-- Compare tool descriptions: a vague description vs. a precise one. How does the model behave differently?
-- **Insight:** The tool's docstring is part of the prompt. Write it like instructions, not documentation.
+
+Code: [[s3]-[tool-design]-[hand-built]-[ollama]/tool_design.py]([s3]-[tool-design]-[hand-built]-[ollama]/tool_design.py)
+
+Compare tool descriptions: name-only (v1) vs. what-it-does (v2) vs. what+when+returns (v3).
+**Insight:** The tool's docstring is part of the prompt. Write it like instructions, not documentation.
 
 ### Day 4 — The distractor server
+
+→ Read the tool list: [[s3]-[mcp-server]-[fastmcp] README]([s3]-[mcp-server]-[fastmcp]-[ollama]/README.md)
+
 ```bash
 python3 "[s3]-[mcp-server]-[fastmcp]-[ollama]/server_with_distractors.py" --list-tools
 ```
-- Read the 6 distractor tools. Why is each one plausible but wrong?
-- **Question:** Which distractor is most dangerous? (Most likely to fool the model?)
+
+Code: [[s3]-[mcp-server]-[fastmcp]-[ollama]/server_with_distractors.py]([s3]-[mcp-server]-[fastmcp]-[ollama]/server_with_distractors.py)
+
+Read the 6 distractor tools. Why is each one plausible but wrong?
+**Question:** Which distractor is most dangerous? (Most likely to fool the model?)
 
 ### Day 5 — MCP Python SDK variant
+
+→ Read first: [[s3]-[mcp-server]-[mcp-python] README]([s3]-[mcp-server]-[mcp-python]-[ollama]/README.md)
+
 ```bash
 cd [s3]-[mcp-server]-[mcp-python]-[ollama]
 python3 server.py --list-tools
 ```
-- Compare to the FastMCP version. Same tools, different SDK. What changes?
-- **Week 3 checkpoint:** You can explain what MCP is to someone who knows Python but not agents.
+
+Code: [[s3]-[mcp-server]-[mcp-python]-[ollama]/server.py]([s3]-[mcp-server]-[mcp-python]-[ollama]/server.py)
+
+Compare to the FastMCP version. Same tools, different SDK. What changes?
+**Week 3 checkpoint:** You can explain what MCP is to someone who knows Python but not agents.
 
 ---
 
@@ -178,18 +244,23 @@ python3 server.py --list-tools
 **Theme:** You cannot improve what you cannot measure. Run the benchmark, read the numbers, understand what each dimension tests.
 
 ### Day 1 — Read the scoring rubric
-- Read `BENCHMARKS.md` fully
-- Read `_shared/fixtures/scoring_rubric.py` (the docstring and Call flow only — skip the implementation for now)
+- Read [BENCHMARKS.md](BENCHMARKS.md) and [BENCHMARK_RADAR.md](BENCHMARK_RADAR.md)
+- Read [_shared/scoring_rubric.py](_shared/scoring_rubric.py) (docstring and Call flow only — skip the implementation for now)
 - **Key question:** What is the difference between D1, D2, and D3?
 
 ### Day 2 — Read the fixtures
+
 ```bash
 cat _shared/fixtures/golden_fixtures.json | python3 -m json.tool | head -60
 ```
-- Pick one fixture. Read its `alert`, `expected_tools`, `golden_parameters`, `fix_must_contain`.
-- **Question:** For this fixture, what would a perfect agent trace look like?
 
-### Day 3 — Run the benchmark (dry run first, then live)
+Code: [_shared/fixtures/golden_fixtures.json](_shared/fixtures/golden_fixtures.json)
+
+Pick one fixture. Read its `alert`, `expected_tools`, `golden_parameters`, `fix_must_contain`.
+**Question:** For this fixture, what would a perfect agent trace look like?
+
+### Day 3 — Run the benchmark
+
 ```bash
 # Dry run — no LLM calls, validates wiring
 python3 _shared/benchmark.py --probe _shared/benchmark_probe_ollama.py --dry-run
@@ -197,17 +268,22 @@ python3 _shared/benchmark.py --probe _shared/benchmark_probe_ollama.py --dry-run
 # Live run
 python3 _shared/benchmark.py --probe _shared/benchmark_probe_ollama.py --out results/week4-baseline.json
 ```
-- Write down your D1, D2, D3 scores before reading the analysis.
+
+Code: [_shared/benchmark.py](_shared/benchmark.py) · [_shared/benchmark_probe_ollama.py](_shared/benchmark_probe_ollama.py)
+
+Write down your D1, D2, D3 scores before reading the analysis.
 
 ### Day 4 — Distractor experiment
+
 ```bash
 python3 _shared/benchmark.py \
   --probe _shared/benchmark_probe_ollama.py \
   --server "[s3]-[mcp-server]-[fastmcp]-[ollama]/server_with_distractors.py" \
   --out results/week4-distractor.json
 ```
-- Compare your D2 score clean vs. distractor.
-- Read `results/FINDINGS.md` — EXP-001. Do your numbers match?
+
+Compare your D2 score clean vs. distractor.
+Read [results/FINDINGS.md](results/FINDINGS.md) — EXP-001. Do your numbers match?
 
 ### Day 5 — Interpret and document
 - For each failing fixture, read the trace output and answer: which dimension failed and why?
@@ -220,44 +296,67 @@ python3 _shared/benchmark.py \
 **Theme:** Single agents with no memory are stateless. Real systems remember and delegate.
 
 ### Day 1 — Scratchpad memory
+
+→ Read first: [[s4]-[scratchpad] README]([s4]-[scratchpad]-[hand-built]-[ollama]/README.md)
+
 ```bash
 cd [s4]-[scratchpad]-[hand-built]-[ollama]
 python3 agent.py
 ```
-- The agent writes to a scratchpad during the loop. Read what it writes.
-- **Question:** What information does it choose to remember? Is that the right choice?
+
+Code: [[s4]-[scratchpad]-[hand-built]-[ollama]/agent.py]([s4]-[scratchpad]-[hand-built]-[ollama]/agent.py)
+
+The agent writes to a scratchpad during the loop. Read what it writes.
+**Question:** What information does it choose to remember? Is that the right choice?
 
 ### Day 2 — Episodic memory (SQLite)
+
+→ Read first: [[s4]-[episodic-memory] README]([s4]-[episodic-memory]-[sqlite]-[ollama]/README.md)
+
 ```bash
 cd [s4]-[episodic-memory]-[sqlite]-[ollama]
-python3 agent.py
-# Run twice with the same alert — does the second run behave differently?
+python3 agent.py               # first run — no memory yet, stores result
+python3 agent.py               # second run — recalls first run
+python3 agent.py --show-memory # list all stored episodes
 ```
-- **Insight:** Episodic memory lets the agent say "I've seen this before."
+
+Code: [[s4]-[episodic-memory]-[sqlite]-[ollama]/agent.py]([s4]-[episodic-memory]-[sqlite]-[ollama]/agent.py)
+
+**Insight:** Episodic memory lets the agent say "I've seen this before."
 
 ### Day 3 — Semantic memory (ChromaDB)
+
+→ Read first: [[s4]-[semantic-memory] README]([s4]-[semantic-memory]-[chromadb]-[ollama]/README.md)
+
 ```bash
 cd [s4]-[semantic-memory]-[chromadb]-[ollama]
-python3 agent.py
+python3 agent.py --list-runbooks  # see what is indexed
+python3 agent.py                  # investigate with retrieved runbook
 ```
-- Semantic memory retrieves by meaning, not by exact match.
-- **Question:** When would you use episodic vs. semantic memory?
+
+Code: [[s4]-[semantic-memory]-[chromadb]-[ollama]/agent.py]([s4]-[semantic-memory]-[chromadb]-[ollama]/agent.py)
+
+Semantic memory retrieves by meaning, not by exact match.
+**Question:** When would you use episodic vs. semantic memory?
 
 ### Day 4 — Orchestrator-worker (LangGraph)
+
 ```bash
 cd [s5]-[orchestrator-worker]-[langgraph]-[ollama]
 python3 agent.py
 ```
-- One orchestrator agent delegates to specialist workers.
-- Trace who calls whom. Draw it on paper.
+
+One orchestrator agent delegates to specialist workers. Trace who calls whom. Draw it on paper.
 
 ### Day 5 — Parallel workers (CrewAI)
+
 ```bash
 cd [s5]-[parallel-workers]-[crewai]-[ollama]
 python3 agent.py
 ```
-- Workers run in parallel. When does parallel help? When does it hurt?
-- **Week 5 checkpoint:** You can describe three different memory strategies and name a scenario where each is the right choice.
+
+Workers run in parallel. When does parallel help? When does it hurt?
+**Week 5 checkpoint:** You can describe three different memory strategies and name a scenario where each is the right choice.
 
 ---
 
@@ -266,14 +365,17 @@ python3 agent.py
 **Theme:** Production agents need evals that run in CI, guardrails that catch bad behaviour, and the ability to be adapted to new domains without rewriting the core.
 
 ### Day 1 — LLM-as-judge eval
+
 ```bash
 cd [s6]-[answer-grader]-[llm-judge]-[ollama]
 python3 grader.py
 ```
-- The model grades the model's own output. What can go wrong with this approach?
-- Compare to the D1 keyword scorer in `scoring_rubric.py`. When is each appropriate?
+
+The model grades the model's own output. What can go wrong with this approach?
+Compare to the D1 keyword scorer in [_shared/scoring_rubric.py](_shared/scoring_rubric.py). When is each appropriate?
 
 ### Day 2 — Replay suite and tool grader
+
 ```bash
 cd [s6]-[replay-suite]-[custom]-[ollama]
 python3 replay.py
@@ -281,9 +383,11 @@ python3 replay.py
 cd [s6]-[tool-grader]-[code]-[ollama]
 python3 grader.py
 ```
-- **Question:** What is the difference between evaluating the final answer vs. evaluating the tool calls?
+
+**Question:** What is the difference between evaluating the final answer vs. evaluating the tool calls?
 
 ### Day 3 — Guardrails (S7)
+
 ```bash
 cd [s7]-[approval-gate]-[hand-built]-[ollama]
 python3 agent.py
@@ -291,10 +395,12 @@ python3 agent.py
 cd [s7]-[budget-enforcer]-[hand-built]-[ollama]
 python3 agent.py
 ```
-- Approval gate: human-in-the-loop before high-risk tool calls.
-- Budget enforcer: agent stops before exceeding step or token limits.
+
+Approval gate: human-in-the-loop before high-risk tool calls.
+Budget enforcer: agent stops before exceeding step or token limits.
 
 ### Day 4 — Insurance domain fixtures
+
 ```bash
 # Generate 16 insurance fixtures from HuggingFace
 python3 _shared/fetch_insurance_fixtures.py --n 16
@@ -302,11 +408,14 @@ python3 _shared/fetch_insurance_fixtures.py --n 16
 # Read 3-4 fixtures from the output
 cat _domains/insurance/fixtures_hf_sample.json | python3 -m json.tool | head -80
 ```
-- Compare an insurance fixture to an IT ops fixture. What is structurally the same? What differs?
-- **Question:** What 4 MCP tools would an insurance domain server need?
+
+Code: [_shared/fetch_insurance_fixtures.py](_shared/fetch_insurance_fixtures.py) · [_domains/insurance/fixtures_hf_sample.json](_domains/insurance/fixtures_hf_sample.json)
+
+Compare an insurance fixture to an IT ops fixture. What is structurally the same? What differs?
+**Question:** What 4 MCP tools would an insurance domain server need?
 
 ### Day 5 — Design your own experiment
-- Read `results/FINDINGS.md` — the three suggested next experiments (EXP-002, EXP-003, EXP-004).
+- Read [results/FINDINGS.md](results/FINDINGS.md) — the three suggested next experiments (EXP-002, EXP-003, EXP-004).
 - Pick one. Write a one-paragraph brief:
   - What are you testing?
   - What do you expect to find?
@@ -331,12 +440,15 @@ cat _domains/insurance/fixtures_hf_sample.json | python3 -m json.tool | head -80
 
 | File | What it is |
 |---|---|
-| `README.md` | Architecture overview and quick start |
-| `BENCHMARKS.md` | Full dimension map and fixture layer design |
-| `BENCHMARK_RADAR.md` | Benchmark landscape — what harness-lab borrows from each |
-| `results/FINDINGS.md` | Evidence ledger — experiment results |
-| `_shared/scoring_rubric.py` | D1/D2/D3/cost scoring logic |
-| `_shared/golden_fixtures.json` | 16 canonical IT ops benchmark scenarios |
+| [README.md](README.md) | Architecture overview and quick start |
+| [BENCHMARKS.md](BENCHMARKS.md) | Full dimension map and fixture layer design |
+| [BENCHMARK_RADAR.md](BENCHMARK_RADAR.md) | Benchmark landscape — what harness-lab borrows from each |
+| [results/FINDINGS.md](results/FINDINGS.md) | Evidence ledger — experiment results |
+| [_shared/incident_store.py](_shared/incident_store.py) | Synthetic LOGS, METRICS, RUNBOOKS, DEPLOY_HISTORY |
+| [_shared/scoring_rubric.py](_shared/scoring_rubric.py) | D1/D2/D3/cost scoring logic |
+| [_shared/benchmark.py](_shared/benchmark.py) | Benchmark runner |
+| [_shared/fetch_insurance_fixtures.py](_shared/fetch_insurance_fixtures.py) | HuggingFace insurance fixture fetcher |
+| [requirements.txt](requirements.txt) | All Python dependencies |
 
 ---
 
