@@ -1,4 +1,4 @@
-# harness-lab
+# InBravo's Agent Harness Lab
 
 Every agentic system lives or dies on two numbers: the **Quality of its answers** and the **Cost of producing them**. Everything in harness-lab maps back to those two.
 
