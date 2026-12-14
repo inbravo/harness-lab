@@ -10,9 +10,20 @@ multi-step reasoning.  This is the open-framework equivalent of Gemini 4
 Hydrogen's thinking_level knob — the same cost discipline, applied at model
 selection time rather than via an API parameter.
 
+LLM call logging (opt-in):
+    Set LLM_LOG=1 to log every message sent to and received from Ollama at
+    INFO level on the "harness.llm" logger.  Off by default so benchmarks
+    stay clean.  Example output:
+
+        INFO  harness.llm  → qwen2.5:latest  2 msg
+        INFO  harness.llm    [sys] You are an incident classifier. Respond only…
+        INFO  harness.llm    [usr] Classify this incident alert. Alert: ALERT: p…
+        INFO  harness.llm  ← qwen2.5:latest  {"category": "network", "severity"…  135+36 tok  2097 ms
+
 Call flow:
     caller
-    └─ get_llm()                      → OpenAI(base_url=OLLAMA_BASE_URL, api_key="ollama")
+    └─ get_llm()                      → LoggingClient (wraps OpenAI) when LLM_LOG=1
+                                      → plain OpenAI otherwise
     └─ model_for(task)                → model name string from _TASK_MODEL map
     └─ get_chat_llm()                 → ChatOllama(model=REASON_MODEL, base_url=…)
                                            [strips /v1 suffix from OLLAMA_BASE_URL]
@@ -37,6 +48,9 @@ Usage:
 
     # LangChain ChatOllama (LangGraph examples — S1 dynamic-agent and above)
     llm = get_chat_llm()
+
+    # Enable LLM call logging
+    LLM_LOG=1 python pipeline.py
 """
 # ─────────────────────────────────────────────────────
 # Author   : Amit Dixit
@@ -47,8 +61,89 @@ Usage:
 
 from __future__ import annotations
 
+import logging
 import os
+import time
 from openai import OpenAI
+
+# ── llm call logger ───────────────────────────────────
+_llm_log = logging.getLogger("harness.llm")
+_LLM_LOG  = os.getenv("LLM_LOG", "").strip() not in ("", "0", "false", "no")
+_TRUNCATE = int(os.getenv("LLM_LOG_CHARS", "120"))  # chars per message line
+
+
+def _fmt(text: str) -> str:
+    """Truncate and clean a message for the log line."""
+    text = (text or "").replace("\n", " ").strip()
+    return text[:_TRUNCATE] + "…" if len(text) > _TRUNCATE else text
+
+
+class _LoggingCompletions:
+    """Thin proxy around openai.resources.chat.Completions that logs I/O."""
+
+    def __init__(self, completions):
+        self._c = completions
+
+    def create(self, *args, **kwargs):
+        model    = kwargs.get("model", "?")
+        messages = kwargs.get("messages", [])
+
+        if _LLM_LOG:
+            _llm_log.info("→ %s  %d msg", model, len(messages))
+            role_abbr = {"system": "sys", "user": "usr", "assistant": "ast", "tool": "tol"}
+            for m in messages:
+                role    = role_abbr.get(m.get("role", "?"), m.get("role", "?"))
+                content = m.get("content") or ""
+                if isinstance(content, list):          # tool-result content blocks
+                    content = " ".join(
+                        (c.get("text") or "") if isinstance(c, dict) else str(c)
+                        for c in content
+                    )
+                _llm_log.info("  [%s] %s", role, _fmt(content))
+
+        t0       = time.monotonic()
+        response = self._c.create(*args, **kwargs)
+        elapsed  = int((time.monotonic() - t0) * 1000)
+
+        if _LLM_LOG:
+            choice  = response.choices[0] if response.choices else None
+            content = (choice.message.content or "") if choice else ""
+            usage   = response.usage
+            pt      = usage.prompt_tokens     if usage else 0
+            ct      = usage.completion_tokens if usage else 0
+            _llm_log.info("← %s  %s  %d+%d tok  %d ms",
+                          model, _fmt(content), pt, ct, elapsed)
+
+        return response
+
+    def __getattr__(self, name):
+        return getattr(self._c, name)
+
+
+class _LoggingChat:
+    """Proxy for client.chat that substitutes a logging-aware completions object."""
+
+    def __init__(self, chat):
+        self._chat        = chat
+        self.completions  = _LoggingCompletions(chat.completions)
+
+    def __getattr__(self, name):
+        return getattr(self._chat, name)
+
+
+class LoggingClient:
+    """Drop-in replacement for OpenAI that logs every chat.completions.create call.
+
+    Activated automatically by get_llm() when LLM_LOG=1 is set.
+    All other attributes delegate transparently to the underlying OpenAI client.
+    """
+
+    def __init__(self, client: OpenAI):
+        self._client = client
+        self.chat    = _LoggingChat(client.chat)
+
+    def __getattr__(self, name):
+        return getattr(self._client, name)
 
 # ── connection defaults ───────────────────────────────
 OLLAMA_BASE_URL  = os.getenv("OLLAMA_BASE_URL",         "http://localhost:11434/v1")
@@ -74,10 +169,15 @@ _TASK_MODEL: dict[str, str] = {
 def get_llm() -> OpenAI:
     """Return an OpenAI client wired to the local Ollama endpoint.
 
+    When LLM_LOG=1 is set, returns a LoggingClient that logs every
+    chat.completions.create call at INFO level on the "harness.llm" logger.
+    LLM_LOG_CHARS controls the per-message truncation length (default 120).
+
     Returns:
-        Configured OpenAI client instance (model is chosen at call time via model_for).
+        LoggingClient (LLM_LOG=1) or plain OpenAI client (default).
     """
-    return OpenAI(base_url=OLLAMA_BASE_URL, api_key="ollama")
+    client = OpenAI(base_url=OLLAMA_BASE_URL, api_key="ollama")
+    return LoggingClient(client) if _LLM_LOG else client
 
 
 def model_for(task: str = "reason") -> str:
