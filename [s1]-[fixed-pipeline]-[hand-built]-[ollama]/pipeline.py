@@ -157,7 +157,7 @@ Return JSON with these exact keys:
   "confidence": <float 0.0 to 1.0>
 }}"""
     result, pt, ct = _call("classify", system, user, budget)
-    return result
+    return result, pt, ct
 
 
 def step_symptoms(alert: str, classification: dict, budget: BudgetEnforcer) -> dict:
@@ -185,7 +185,7 @@ Return JSON with these exact keys:
   "time_window": "<duration if mentioned, otherwise null>"
 }}"""
     result, pt, ct = _call("symptoms", system, user, budget)
-    return result
+    return result, pt, ct
 
 
 def step_runbook(classification: dict, symptoms: dict, budget: BudgetEnforcer) -> dict:
@@ -214,7 +214,7 @@ Return JSON with these exact keys:
   "escalation_path": "<team or on-call rotation to page>"
 }}"""
     result, pt, ct = _call("runbook", system, user, budget)
-    return result
+    return result, pt, ct
 
 
 def step_draft(
@@ -249,7 +249,7 @@ Return JSON with these exact keys:
   "confidence": <float 0.0 to 1.0>
 }}"""
     result, pt, ct = _call("draft", system, user, budget)
-    return result
+    return result, pt, ct
 
 
 def step_report(
