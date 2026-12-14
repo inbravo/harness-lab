@@ -44,9 +44,48 @@ import time
 from dataclasses import dataclass, field
 
 # ── cost proxy ────────────────────────────────────────
-# $0 real cost on Ollama; useful for relative comparisons and cloud porting.
-COST_PER_PROMPT_TOKEN      = 0.000_003   # $3 / 1M tokens (GPT-4o equivalent proxy)
-COST_PER_COMPLETION_TOKEN  = 0.000_015   # $15 / 1M tokens
+# Ollama has $0 real cost. These constants are a proxy for relative comparisons
+# and cloud-porting estimates. Set to the current "everyday workhorse" tier
+# (Anthropic Sonnet 5.5 / OpenAI GPT-6.2 Sol, Dec 2026).
+#
+# To use a different tier, replace both constants before constructing BudgetEnforcer.
+#
+# ── Public pricing reference — Dec 2026 ───────────────────────────────────────
+# Source: official pricing pages + artificialanalysis.ai (AAIQ v5.0.2)
+# All prices in $/1M tokens (input / output). Output is ~5× input across all providers.
+#
+#  Provider   Model                    Input    Output   Notes
+#  ─────────  ───────────────────────  ───────  ───────  ─────────────────────────────
+#  Anthropic  Fable 5.2                $8.00    $40.00   Long-horizon agents
+#  Anthropic  Opus 5.5                 $4.00    $20.00   Enterprise / coding workhorse
+#  Anthropic  Sonnet 5.5 ◀ proxy      $2.00    $10.00   Everyday / customer-facing
+#  Anthropic  Haiku 5.5 (≤100K ctx)   $0.10    $0.50    Fast / sub-agents
+#  OpenAI     GPT-6.3 Astra           $8.00    $40.00   Flagship / reasoning
+#  OpenAI     GPT-6.2 Sol ◀ equiv.    $2.00    $10.00   Everyday (GPT-4o successor)
+#  OpenAI     GPT-6.1 Terra           $1.00    $5.00    Visual / intermediate
+#  OpenAI     GPT-6 Luna              $0.10    $0.50    Efficient / mini tier
+#  Google     Gemini 4 Carbon         $4.00    $20.00   Flagship
+#  Google     Gemini 4 Neon           $3.00    $15.00   Mid tier
+#  Google     Gemini 4 Hydrogen       $1.50    $7.50    Efficient (free tier available)
+#  Ollama     any local model         $0.00    $0.00    Local inference, no API charge
+#
+# ── Price vs Quality benchmark ────────────────────────────────────────────────
+# Artificial Analysis Intelligence Index (AAIQ): artificialanalysis.ai
+# Metric: Cost per Intelligence Index Task ($/task, output-length weighted)
+#
+#  Model                    AAIQ score   $/task   Notes
+#  ───────────────────────  ──────────   ──────   ──────────────────────────────
+#  Claude Fable 5.2         65           $26.54   Top raw intelligence
+#  GPT-6.3 Astra            64           $6.13    Best frontier value
+#  Gemini 4 Neon            62           $6.44    Strong mid-tier
+#  Claude Opus 5.5          59           $10.04   Enterprise quality
+#  GPT-6.2 Sol              57           $1.01    Efficiency frontier ◀
+#  DeepSeek V4.1 Flash      32           $0.60    Lowest cost on frontier
+#
+# Efficiency frontier (best intelligence per dollar): GPT-6.2 Sol, DeepSeek V4.1 Flash
+# ──────────────────────────────────────────────────────────────────────────────
+COST_PER_PROMPT_TOKEN      = 0.000_002   # $2 / 1M  (Sonnet 5.5 / GPT-6.2 Sol, Dec 2026)
+COST_PER_COMPLETION_TOKEN  = 0.000_010   # $10 / 1M (5:1 output/input ratio, consistent across providers)
 
 
 # ── exceptions ────────────────────────────────────────
