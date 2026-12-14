@@ -453,5 +453,10 @@ def main() -> int:
     return 1 if any_failed else 0
 
 
+
+# ── tracing ───────────────────────────────────────────
+from trace_decorator import trace_module
+trace_module(globals())
+
 if __name__ == "__main__":
     sys.exit(main())

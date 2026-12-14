@@ -91,3 +91,8 @@ def estimate_message_chars(messages: list[dict]) -> int:
         Total characters across all content fields.
     """
     return sum(len(msg.get("content") or "") for msg in messages)
+
+
+# ── tracing ───────────────────────────────────────────
+from trace_decorator import trace_module
+trace_module(globals())

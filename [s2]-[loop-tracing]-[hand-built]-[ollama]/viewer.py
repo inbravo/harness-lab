@@ -113,6 +113,11 @@ def render(path: Path) -> None:
     print()
 
 
+
+# ── tracing ───────────────────────────────────────────
+from trace_decorator import trace_module
+trace_module(globals())
+
 if __name__ == "__main__":
     if len(sys.argv) > 1:
         trace_path = Path(sys.argv[1])

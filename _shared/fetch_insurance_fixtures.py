@@ -258,5 +258,10 @@ def main() -> None:
     print(f"Category sample:    {dict(cats.most_common(5))}")
 
 
+
+# ── tracing ───────────────────────────────────────────
+from trace_decorator import trace_module
+trace_module(globals())
+
 if __name__ == "__main__":
     main()

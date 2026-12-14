@@ -301,6 +301,11 @@ def run(alert: str, max_steps: int = 25) -> dict:
 
 # ── entrypoint ────────────────────────────────────────
 
+
+# ── tracing ───────────────────────────────────────────
+from trace_decorator import trace_module
+trace_module(globals())
+
 if __name__ == "__main__":
     alert = (
         sys.argv[1]

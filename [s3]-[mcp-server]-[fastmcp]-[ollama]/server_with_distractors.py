@@ -326,6 +326,11 @@ def notify_oncall(service: str, severity: str) -> dict:
 
 # ── entrypoint ────────────────────────────────────────
 
+
+# ── tracing ───────────────────────────────────────────
+from trace_decorator import trace_module
+trace_module(globals())
+
 if __name__ == "__main__":
     if "--list-tools" in sys.argv:
         real       = ["classify_incident", "gather_evidence", "lookup_runbook", "check_deploy_history"]

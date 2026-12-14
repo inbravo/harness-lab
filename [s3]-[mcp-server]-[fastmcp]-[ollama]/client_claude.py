@@ -172,5 +172,10 @@ async def main() -> None:
             await investigate(session, alert, tools)
 
 
+
+# ── tracing ───────────────────────────────────────────
+from trace_decorator import trace_module
+trace_module(globals())
+
 if __name__ == "__main__":
     asyncio.run(main())

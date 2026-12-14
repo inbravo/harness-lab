@@ -305,6 +305,11 @@ def _parse_args() -> argparse.Namespace:
     return p.parse_args()
 
 
+
+# ── tracing ───────────────────────────────────────────
+from trace_decorator import trace_module
+trace_module(globals())
+
 if __name__ == "__main__":
     args  = _parse_args()
     modes = [args.mode] if args.mode else list(MODE_DISPATCH)

@@ -247,6 +247,11 @@ def _list_tools() -> None:
 
 # ── entrypoint ────────────────────────────────────────
 
+
+# ── tracing ───────────────────────────────────────────
+from trace_decorator import trace_module
+trace_module(globals())
+
 if __name__ == "__main__":
     if "--list-tools" in sys.argv:
         _list_tools()

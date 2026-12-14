@@ -216,3 +216,8 @@ def get_chat_llm():
         ) from exc
     base_url = OLLAMA_BASE_URL.removesuffix("/v1")
     return ChatOllama(model=REASON_MODEL, base_url=base_url)
+
+
+# ── tracing ───────────────────────────────────────────
+from trace_decorator import trace_module
+trace_module(globals())

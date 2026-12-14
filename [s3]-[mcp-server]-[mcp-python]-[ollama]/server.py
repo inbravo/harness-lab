@@ -213,6 +213,11 @@ async def main() -> None:
         )
 
 
+
+# ── tracing ───────────────────────────────────────────
+from trace_decorator import trace_module
+trace_module(globals())
+
 if __name__ == "__main__":
     if "--list-tools" in sys.argv:
         print("Tools (mcp Python SDK):")

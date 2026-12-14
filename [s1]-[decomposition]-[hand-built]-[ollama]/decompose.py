@@ -250,6 +250,11 @@ def run(alert: str) -> dict:
 
 # ── entrypoint ────────────────────────────────────────
 
+
+# ── tracing ───────────────────────────────────────────
+from trace_decorator import trace_module
+trace_module(globals())
+
 if __name__ == "__main__":
     alert = (
         sys.argv[1] if len(sys.argv) > 1

@@ -71,3 +71,8 @@ def setup() -> None:
 
     root.addHandler(fh)
     root.addHandler(ch)
+
+
+# ── tracing ───────────────────────────────────────────
+from trace_decorator import trace_module
+trace_module(globals())

@@ -108,3 +108,8 @@ class Tracer:
             yield s
         finally:
             s._write(time.time_ns())
+
+
+# ── tracing ───────────────────────────────────────────
+from trace_decorator import trace_module
+trace_module(globals())

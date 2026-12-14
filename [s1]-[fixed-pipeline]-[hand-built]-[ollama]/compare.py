@@ -188,6 +188,11 @@ def run_all() -> None:
 
 # ── entrypoint ────────────────────────────────────────
 
+
+# ── tracing ───────────────────────────────────────────
+from trace_decorator import trace_module
+trace_module(globals())
+
 if __name__ == "__main__":
     if "--all" in sys.argv:
         run_all()

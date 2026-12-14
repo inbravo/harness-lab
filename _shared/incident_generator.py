@@ -308,3 +308,8 @@ def get_by_id(incident_id: str) -> dict | None:
         Incident dict, or None.
     """
     return next((i for i in INCIDENTS if i["id"] == incident_id), None)
+
+
+# ── tracing ───────────────────────────────────────────
+from trace_decorator import trace_module
+trace_module(globals())

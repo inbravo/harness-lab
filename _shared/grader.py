@@ -162,3 +162,8 @@ def trajectory_grader(
         "tool_selection": tool,
         "answer":         answer,
     }
+
+
+# ── tracing ───────────────────────────────────────────
+from trace_decorator import trace_module
+trace_module(globals())

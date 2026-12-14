@@ -459,6 +459,11 @@ def fixtures_by_layer(path: str) -> dict[str, list[dict]]:
 # CLI smoke test
 # ---------------------------------------------------------------------------
 
+
+# ── tracing ───────────────────────────────────────────
+from trace_decorator import trace_module
+trace_module(globals())
+
 if __name__ == "__main__":
     import sys
 

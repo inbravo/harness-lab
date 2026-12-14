@@ -287,6 +287,11 @@ def run(alert: str, max_steps: int = 20) -> dict:
 
 # ── entrypoint ────────────────────────────────────────
 
+
+# ── tracing ───────────────────────────────────────────
+from trace_decorator import trace_module
+trace_module(globals())
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("alert", nargs="?",

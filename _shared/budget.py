@@ -190,3 +190,8 @@ class BudgetEnforcer:
             "estimated_cost_usd":   round(self._cost, 6),
             "consecutive_failures": self._consecutive_failures,
         }
+
+
+# ── tracing ───────────────────────────────────────────
+from trace_decorator import trace_module
+trace_module(globals())

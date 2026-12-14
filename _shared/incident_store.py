@@ -173,3 +173,8 @@ DEPLOY_HISTORY: dict[str, list[dict]] = {
         {"version": "rolling-restart", "ts": "2026-12-06T10:04:00Z", "change": "Rolling restart triggered for config refresh — master election not awaited"},
     ],
 }
+
+
+# ── tracing ───────────────────────────────────────────
+from trace_decorator import trace_module
+trace_module(globals())
