@@ -19,6 +19,7 @@ graph LR
     W3 --> W4[Week 4\nBenchmark\nD1 · D2 · D3]
     W4 --> W5[Week 5\nMemory & Multi-Agent\nS4 · S5]
     W5 --> W6[Week 6\nEvals & Extension\nS6 · S7 · Domain packs]
+    W6 --> W7[Week 7\nProduction Patterns\narXiv 2609.00006]
 ```
 
 ---
@@ -424,6 +425,122 @@ Compare an insurance fixture to an IT ops fixture. What is structurally the same
 
 ---
 
+## Week 7 — Production Runtime Patterns (arXiv 2609.00006)
+
+**Theme:** What production coding harnesses actually do — findings from a source-code study of 11 systems (~4 million lines). Six new examples, one per gap identified against the paper. All are hand-built with Ollama.
+
+**Reference:** Barbaste et al., "Harness Engineering: Anatomy, Architecture, and Evolution of Coding Agents", arXiv 2609.00006, 2026.
+
+---
+
+### Day 1 — Untrusted-Content Delimiting (S2 add-on)
+
+**Why:** All 4 provider-native harnesses taint-mark tool results. Without it, an adversary can embed instructions in log data or web scrapes and hijack the agent.
+
+→ Read first: [[s2]-[content-taint] README]([s2]-[content-taint]-[hand-built]-[ollama]/README.md)
+
+```bash
+cd "[s2]-[content-taint]-[hand-built]-[ollama]"
+python agent.py --mode both
+```
+
+Code: [[s2]-[content-taint]-[hand-built]-[ollama]/agent.py]([s2]-[content-taint]-[hand-built]-[ollama]/agent.py)
+
+**Question to answer:** In naive mode, does the model follow the injection? What specifically in the taint system prompt prevents it?
+
+---
+
+### Day 2 — Deferred Tool Loading (S3 add-on)
+
+**Why:** 8 of 9 skills-adopting harnesses hide tool schemas behind a discovery step. Injecting 40 schemas upfront wastes 2,000–8,000 prompt tokens and reduces model selection accuracy.
+
+→ Read first: [[s3]-[deferred-tools] README]([s3]-[deferred-tools]-[hand-built]-[ollama]/README.md)
+
+```bash
+cd "[s3]-[deferred-tools]-[hand-built]-[ollama]"
+python agent.py --mode both
+```
+
+Code: [[s3]-[deferred-tools]-[hand-built]-[ollama]/agent.py]([s3]-[deferred-tools]-[hand-built]-[ollama]/agent.py)
+
+**Question to answer:** How many extra tool calls does deferred mode require vs. eager mode? Is that overhead worth the token saving?
+
+---
+
+### Day 3 — Skills / SKILL.md Pattern (S3 add-on)
+
+**Why:** 9 of 11 production harnesses use a skills pattern. It is the most-adopted extensibility mechanism — a new domain is a new skills/ directory, no code changes.
+
+→ Read first: [[s3]-[skills-pattern] README]([s3]-[skills-pattern]-[hand-built]-[ollama]/README.md)
+
+```bash
+cd "[s3]-[skills-pattern]-[hand-built]-[ollama]"
+python agent.py --list-skills
+python agent.py
+python agent.py "ALERT: deploy rollback needed on payment-api v2.14.1"
+```
+
+Code: [[s3]-[skills-pattern]-[hand-built]-[ollama]/agent.py]([s3]-[skills-pattern]-[hand-built]-[ollama]/agent.py)
+
+Add a new SKILL.md to `skills/` and verify it loads automatically without touching `agent.py`.
+**Insight:** Conditional activation means the initial prompt shrinks or grows based on context — not based on code.
+
+---
+
+### Day 4 — Context Compaction with LLM Summarisation (S4 add-on)
+
+**Why:** 7 of 11 production harnesses use threshold-triggered LLM summarisation. Truncation loses information silently. No production harness uses vector-embedding as its primary memory strategy.
+
+→ Read first: [[s4]-[compaction] README]([s4]-[compaction]-[hand-built]-[ollama]/README.md)
+
+```bash
+cd "[s4]-[compaction]-[hand-built]-[ollama]"
+python agent.py --mode both --show-compaction
+```
+
+Code: [[s4]-[compaction]-[hand-built]-[ollama]/agent.py]([s4]-[compaction]-[hand-built]-[ollama]/agent.py)
+
+**Question to answer:** Read the generated summaries. Do they preserve incident IDs, root causes, and actions taken? What does truncation lose that summarisation keeps?
+
+---
+
+### Day 5 — Outer Verification Loop (S6 add-on)
+
+**Why:** 5 of 11 harnesses wrap the agent output in an independent harness-level judge before returning. This is different from Reflexion — the verifier is invisible to the agent and uses a different system prompt.
+
+→ Read first: [[s6]-[outer-verify] README]([s6]-[outer-verify]-[hand-built]-[ollama]/README.md)
+
+```bash
+cd "[s6]-[outer-verify]-[hand-built]-[ollama]"
+python agent.py --show-verify
+python agent.py --no-verify      # compare without outer loop
+```
+
+Code: [[s6]-[outer-verify]-[hand-built]-[ollama]/agent.py]([s6]-[outer-verify]-[hand-built]-[ollama]/agent.py)
+
+**Question to answer:** Why does the verifier use a different system prompt from the agent? What would happen if it used the same prompt?
+
+---
+
+### Day 6 — Policy-as-Code (S7 add-on)
+
+**Why:** All 4 provider-native harnesses encode safety rules as executable config, not prompt prose. Prompt rules can be ignored or overridden by a clever prompt; policy rules are enforced by the harness before tool dispatch.
+
+→ Read first: [[s7]-[policy-as-code] README]([s7]-[policy-as-code]-[hand-built]-[ollama]/README.md)
+
+```bash
+cd "[s7]-[policy-as-code]-[hand-built]-[ollama]"
+python agent.py --show-policy
+python agent.py --mode both
+```
+
+Code: [[s7]-[policy-as-code]-[hand-built]-[ollama]/agent.py]([s7]-[policy-as-code]-[hand-built]-[ollama]/agent.py) · [policy.yaml]([s7]-[policy-as-code]-[hand-built]-[ollama]/policy.yaml)
+
+Edit `policy.yaml` to add a new rule. Verify it takes effect without touching `agent.py`.
+**Week 7 checkpoint:** You can describe the six patterns and explain why each one exists in production harnesses but not in most frameworks or demos.
+
+---
+
 ## Summary — What you can do after 6 weeks
 
 | Skill | Evidence |
@@ -433,6 +550,7 @@ Compare an insurance fixture to an IT ops fixture. What is structurally the same
 | Interpret benchmark results | Can read D1/D2/D3 and name the root cause of each failure |
 | Run controlled experiments | Have run EXP-001; can design EXP-002 |
 | Extend to a new domain | Have generated insurance fixtures; know what a domain pack needs |
+| Apply production runtime patterns | Can explain and demonstrate the 6 Week 7 patterns from arXiv 2609.00006 |
 
 ---
 

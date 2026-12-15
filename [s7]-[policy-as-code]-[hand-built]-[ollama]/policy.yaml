@@ -1,0 +1,36 @@
+# policy.yaml — Incident Investigation Agent Policy Rules
+# Format: each rule has id, kind, tool, action, message, and kind-specific fields.
+# Actions: block (tool call rejected) | warn (logged but allowed)
+# Kinds:
+#   requires_prior  : tool X cannot be called unless tool Y was called first
+#   max_calls       : tool X can be called at most N times per session
+#   requires_severity: tool X can only be called if severity <= min_severity
+#   restricted      : tool X requires a 'reason' argument
+
+  - id: require_classify_before_runbook
+    kind: requires_prior
+    tool: lookup_runbook
+    prior: classify_incident
+    action: block
+    message: Incident must be classified before looking up runbooks
+
+  - id: require_classify_before_evidence
+    kind: requires_prior
+    tool: gather_evidence
+    prior: classify_incident
+    action: block
+    message: Incident must be classified before gathering evidence
+
+  - id: max_gather_evidence
+    kind: max_calls
+    tool: gather_evidence
+    max_calls: 2
+    action: warn
+    message: Too many evidence-gather calls may indicate confusion or a loop
+
+  - id: deploy_history_restricted
+    kind: restricted
+    tool: check_deploy_history
+    action: block
+    message: check_deploy_history requires a reason argument (policy controlled)
+    requires_reason: true
