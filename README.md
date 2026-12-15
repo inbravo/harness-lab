@@ -19,6 +19,7 @@ graph LR
     W3 --> W4[Week 4\nBenchmark]
     W4 --> W5[Week 5\nMemory & Multi-Agent]
     W5 --> W6[Week 6\nEvals & Domain Extension]
+    W6 --> W7[Week 7\nProduction Patterns]
 ```
 
 Each week builds on the last. The scenario never changes — only the agent architecture changes. That is what makes the trade-offs visible.
@@ -31,6 +32,7 @@ Each week builds on the last. The scenario never changes — only the agent arch
 | 4 | Benchmarking | How do you measure whether the agent actually improved? |
 | 5 | Memory + multi-agent | When does one agent hit its limits? |
 | 6 | Evals, guardrails, domain packs | How do you take this to a new industry? |
+| 7 | Production runtime patterns | What do production harnesses actually do that demos and frameworks skip? |
 
 **→ Full day-by-day plan with commands and checkpoints: [LEARNING_PLAN.md](LEARNING_PLAN.md)**
 
@@ -183,14 +185,50 @@ Full learning path with example links:
 | Step | Examples |
 |---|---|
 | S1 | [fixed-pipeline]([s1]-[fixed-pipeline]-[hand-built]-[ollama]/) · [dynamic-agent]([s1]-[dynamic-agent]-[langgraph]-[ollama]/) · [decomposition]([s1]-[decomposition]-[hand-built]-[ollama]/) |
-| S2 | [react-loop]([s2]-[react-loop]-[hand-built]-[ollama]/) · [failure-modes]([s2]-[failure-modes]-[hand-built]-[ollama]/) · [loop-tracing]([s2]-[loop-tracing]-[hand-built]-[ollama]/) |
-| S3 | [tool-design]([s3]-[tool-design]-[hand-built]-[ollama]/) · [mcp-server]([s3]-[mcp-server]-[mcp-python]-[ollama]/) · [mcp-client]([s3]-[mcp-client]-[langgraph]-[ollama]/) |
-| S4 | [scratchpad]([s4]-[scratchpad]-[hand-built]-[ollama]/) · [episodic-memory]([s4]-[episodic-memory]-[sqlite]-[ollama]/) · [semantic-memory]([s4]-[semantic-memory]-[chromadb]-[ollama]/) |
+| S2 | [react-loop]([s2]-[react-loop]-[hand-built]-[ollama]/) · [failure-modes]([s2]-[failure-modes]-[hand-built]-[ollama]/) · [loop-tracing]([s2]-[loop-tracing]-[hand-built]-[ollama]/) · [content-taint]([s2]-[content-taint]-[hand-built]-[ollama]/) |
+| S3 | [tool-design]([s3]-[tool-design]-[hand-built]-[ollama]/) · [mcp-server]([s3]-[mcp-server]-[mcp-python]-[ollama]/) · [mcp-client]([s3]-[mcp-client]-[langgraph]-[ollama]/) · [deferred-tools]([s3]-[deferred-tools]-[hand-built]-[ollama]/) · [skills-pattern]([s3]-[skills-pattern]-[hand-built]-[ollama]/) |
+| S4 | [scratchpad]([s4]-[scratchpad]-[hand-built]-[ollama]/) · [episodic-memory]([s4]-[episodic-memory]-[sqlite]-[ollama]/) · [semantic-memory]([s4]-[semantic-memory]-[chromadb]-[ollama]/) · [compaction]([s4]-[compaction]-[hand-built]-[ollama]/) |
 | S5 | [orchestrator-worker]([s5]-[orchestrator-worker]-[langgraph]-[ollama]/) · [parallel-workers]([s5]-[parallel-workers]-[crewai]-[ollama]/) · [worker-briefs]([s5]-[worker-briefs]-[hand-built]-[ollama]/) |
-| S6 | [tool-grader]([s6]-[tool-grader]-[code]-[ollama]/) · [answer-grader]([s6]-[answer-grader]-[llm-judge]-[ollama]/) · [replay-suite]([s6]-[replay-suite]-[custom]-[ollama]/) |
-| S7 | [budget-enforcer]([s7]-[budget-enforcer]-[hand-built]-[ollama]/) · [approval-gate]([s7]-[approval-gate]-[hand-built]-[ollama]/) · [tracing]([s7]-[tracing]-[jsonl]-[ollama]/) · [eval-gate]([s7]-[eval-gate]-[ci]-[ollama]/) · `model_for(task)` · `HardStop` · `prune_tool_outputs()` |
+| S6 | [tool-grader]([s6]-[tool-grader]-[code]-[ollama]/) · [answer-grader]([s6]-[answer-grader]-[llm-judge]-[ollama]/) · [replay-suite]([s6]-[replay-suite]-[custom]-[ollama]/) · [outer-verify]([s6]-[outer-verify]-[hand-built]-[ollama]/) |
+| S7 | [budget-enforcer]([s7]-[budget-enforcer]-[hand-built]-[ollama]/) · [approval-gate]([s7]-[approval-gate]-[hand-built]-[ollama]/) · [tracing]([s7]-[tracing]-[jsonl]-[ollama]/) · [eval-gate]([s7]-[eval-gate]-[ci]-[ollama]/) · [policy-as-code]([s7]-[policy-as-code]-[hand-built]-[ollama]/) · `model_for(task)` · `HardStop` · `prune_tool_outputs()` |
 
 Follows the [KDNuggets Agentic System Design roadmap](https://www.kdnuggets.com/agentic-system-design-a-self-study-roadmap) (Bala Priya, 2026-11-16).
+
+---
+
+## How Harnesses Are Built
+
+Based on a source-code study of 11 production coding harnesses (~4 million lines), every system converges on the same 7 subsystems — regardless of language, cloud provider, or task type. The S1–S7 progression maps onto these subsystems: each step adds one or two of them. Understanding the subsystems tells you *why* each step matters.
+
+**Reference:** Barbaste et al., "Harness Engineering: Anatomy, Architecture, and Evolution of Coding Agents", arXiv 2609.00006, 2026.
+
+| Subsystem | Minimal form | Full production form |
+|---|---|---|
+| Agent Loop | `while not done: llm() → tools()` | Turn-level checkpoint, stuck detection, HardStop on consecutive failures |
+| LLM Integration | Direct API call | Model-for-task tiering, retry with backoff, streaming, token counting |
+| Tools & Actions | Python functions passed as schemas | MCP server, deferred loading, skills/conditional activation, syntax-aware permissioning |
+| Memory & Context | Full message history | LLM summarisation at threshold, agent-maintained memory, JIT repo context |
+| Safety & Permissions | Prompt-level rules | Policy-as-code (YAML enforcer), untrusted-content delimiting, approval gate, budget cap |
+| Orchestration | Single agent | Coordinator–worker, context forking, parallel sub-agents, outer verification loop |
+| Extensibility | Hard-coded tools | Skills registry, hooks, middleware pipeline, switching-cost importers |
+
+### Two things no production harness does
+
+| Absence | What they use instead |
+|---|---|
+| General-purpose framework (LangChain, LangGraph, CrewAI, AutoGen) | Hand-built loops — 7 of 11 systems; 0 of 11 provider-native harnesses use a framework at runtime |
+| Vector-embedding RAG as primary memory | LLM summarisation (7/11), agent-maintained memory (5/11), lineage compaction (3/11); vector RAG appears only as an optional add-on |
+
+Both absences are intentional. Frameworks add switching cost and unpredictable tool call behaviour. Vector RAG for conversation history adds latency and embedding drift without meaningful recall gains over threshold-triggered summarisation.
+
+### The two dimensions everything maps to
+
+```
+Quality (D1–D3)      Does the agent find the right answer, with the right tools, in the right order?
+Cost (D-cost + D6)   How many tokens, steps, and wall-clock seconds did it take?
+```
+
+Every architectural choice in this lab — fixed pipeline vs. ReAct, eager vs. deferred tools, truncation vs. summarisation, prompt rules vs. policy-as-code — is a trade-off between these two. The benchmark measures both.
 
 ---
 
