@@ -53,7 +53,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 
 # ── shared setup ──────────────────────────────────────
-import _shared.observability.logging_config
+import _shared.observability.logging_config as logging_config
 logging_config.setup()
 
 from _shared.llm.ollama_client import DEFAULT_MODEL, get_llm

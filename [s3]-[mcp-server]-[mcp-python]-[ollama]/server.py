@@ -52,7 +52,7 @@ from pathlib import Path
 
 
 # ── shared setup ──────────────────────────────────────
-import _shared.observability.logging_config
+import _shared.observability.logging_config as logging_config
 logging_config.setup()
 
 from _shared.fixtures.incident_store import DEPLOY_HISTORY, LOGS, METRICS, RUNBOOKS
