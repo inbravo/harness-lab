@@ -79,6 +79,13 @@ Decompose this into an ordered investigation task graph.
 Typical sequence: classify → gather_evidence → lookup_runbook → (optional) check_deploy_history → synthesise
 Label classify_incident and gather_evidence as "fixed".
 Label lookup_runbook, check_deploy_history, and synthesise as "open-ended".
+
+Args guidance (use exactly these key names):
+  classify_incident:    {{"args": {{}}}}          — alert is injected at runtime, leave args empty
+  gather_evidence:      {{"args": {{}}}}          — service/category filled from classify result at runtime
+  lookup_runbook:       {{"args": {{}}}}          — filled from classify result at runtime
+  check_deploy_history: {{"args": {{}}}}          — filled from classify result at runtime
+  synthesise:           {{"args": {{}}}}          — open-ended, no pre-planned args needed
 """
 
 
@@ -209,6 +216,9 @@ def run(alert: str) -> dict:
         args   = task.get("args",   {})
 
         # ── fill runtime args from accumulated evidence ────
+        if action == "classify_incident":
+            args = {"alert": alert}  # always use original alert; ignore LLM-planned args
+
         if action == "gather_evidence" and "service" not in args:
             clf = evidence.get("classify_incident", {})
             args["service"]  = clf.get("affected_service", "unknown")
