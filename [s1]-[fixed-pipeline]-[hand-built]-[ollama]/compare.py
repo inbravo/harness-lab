@@ -40,10 +40,10 @@ from pathlib import Path
 
 # ── path setup ────────────────────────────────────────
 sys.path.insert(0, str(Path(__file__).parent.parent))
-sys.path.insert(0, str(Path(__file__).parent.parent / "_shared"))
+
 
 # ── shared setup ──────────────────────────────────────
-import logging_config
+import _shared.observability.logging_config
 logging_config.setup()
 
 import pipeline as s1
@@ -52,8 +52,8 @@ _s2_path = Path(__file__).parent.parent / "[s2]-[react-loop]-[hand-built]-[ollam
 sys.path.insert(0, str(_s2_path))
 import agent as s2
 
-from grader             import answer_grader
-from incident_generator import INCIDENTS
+from _shared.benchmark.grader             import answer_grader
+from _shared.fixtures.incident_generator import INCIDENTS
 
 # ── logging ───────────────────────────────────────────
 log = logging.getLogger("harness.s1.compare")
@@ -190,7 +190,7 @@ def run_all() -> None:
 
 
 # ── tracing ───────────────────────────────────────────
-from trace_decorator import trace_module
+from _shared.observability.trace_decorator import trace_module
 trace_module(globals())
 
 if __name__ == "__main__":

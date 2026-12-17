@@ -58,12 +58,12 @@ from pathlib import Path
 
 # ── reuse real tools from server.py ──────────────────
 sys.path.insert(0, str(Path(__file__).parent))
-sys.path.insert(0, str(Path(__file__).parent.parent / "_shared"))
 
-import logging_config
+
+import _shared.observability.logging_config
 logging_config.setup()
 
-from incident_store import DEPLOY_HISTORY, LOGS, METRICS, RUNBOOKS
+from _shared.fixtures.incident_store import DEPLOY_HISTORY, LOGS, METRICS, RUNBOOKS
 
 log = logging.getLogger("harness.s3.distractor-server")
 
@@ -328,7 +328,7 @@ def notify_oncall(service: str, severity: str) -> dict:
 
 
 # ── tracing ───────────────────────────────────────────
-from trace_decorator import trace_module
+from _shared.observability.trace_decorator import trace_module
 trace_module(globals())
 
 if __name__ == "__main__":

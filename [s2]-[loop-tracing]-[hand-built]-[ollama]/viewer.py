@@ -26,6 +26,9 @@ import json
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).parent.parent))
+from pathlib import Path
+
 LOG_DIR = Path(__file__).parent.parent / "logs"
 
 
@@ -115,7 +118,7 @@ def render(path: Path) -> None:
 
 
 # ── tracing ───────────────────────────────────────────
-from trace_decorator import trace_module
+from _shared.observability.trace_decorator import trace_module
 trace_module(globals())
 
 if __name__ == "__main__":

@@ -52,15 +52,15 @@ from pathlib import Path
 
 # ── path setup ────────────────────────────────────────
 sys.path.insert(0, str(Path(__file__).parent.parent))
-sys.path.insert(0, str(Path(__file__).parent.parent / "_shared"))
+
 
 # ── shared setup ──────────────────────────────────────
-import logging_config
+import _shared.observability.logging_config
 logging_config.setup()
 
-from budget        import BudgetEnforcer
-from ollama_client import DEFAULT_MODEL, get_llm
-from tracer        import Tracer
+from _shared.context.budget        import BudgetEnforcer
+from _shared.llm.ollama_client import DEFAULT_MODEL, get_llm
+from _shared.observability.tracer        import Tracer
 
 # ── logging ───────────────────────────────────────────
 log = logging.getLogger("harness.s1.pipeline")

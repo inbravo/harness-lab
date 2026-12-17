@@ -94,5 +94,5 @@ def estimate_message_chars(messages: list[dict]) -> int:
 
 
 # ── tracing ───────────────────────────────────────────
-from trace_decorator import trace_module
+from _shared.observability.trace_decorator import trace_module
 trace_module(globals())

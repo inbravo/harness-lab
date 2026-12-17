@@ -63,13 +63,13 @@ import sys
 from pathlib import Path
 
 # ── path setup ────────────────────────────────────────
-sys.path.insert(0, str(Path(__file__).parent.parent / "_shared"))
+
 
 # ── shared setup ──────────────────────────────────────
-import logging_config
+import _shared.observability.logging_config
 logging_config.setup()
 
-from incident_store import DEPLOY_HISTORY, LOGS, METRICS, RUNBOOKS
+from _shared.fixtures.incident_store import DEPLOY_HISTORY, LOGS, METRICS, RUNBOOKS
 
 # ── logging ───────────────────────────────────────────
 log = logging.getLogger("harness.s3.mcp-server")
@@ -249,7 +249,7 @@ def _list_tools() -> None:
 
 
 # ── tracing ───────────────────────────────────────────
-from trace_decorator import trace_module
+from _shared.observability.trace_decorator import trace_module
 trace_module(globals())
 
 if __name__ == "__main__":

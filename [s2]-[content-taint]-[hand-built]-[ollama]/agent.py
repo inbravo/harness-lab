@@ -46,13 +46,13 @@ from pathlib import Path
 
 # ── path setup ────────────────────────────────────────
 sys.path.insert(0, str(Path(__file__).parent.parent))
-sys.path.insert(0, str(Path(__file__).parent.parent / "_shared"))
+
 
 # ── shared setup ──────────────────────────────────────
-import logging_config
+import _shared.observability.logging_config
 logging_config.setup()
 
-from ollama_client import DEFAULT_MODEL, get_llm
+from _shared.llm.ollama_client import DEFAULT_MODEL, get_llm
 
 # ── logging ───────────────────────────────────────────
 log = logging.getLogger("harness.s2.content_taint")
@@ -281,7 +281,7 @@ def run(alert: str, mode: str = "naive", max_steps: int = 12) -> dict:
 
 
 # ── tracing ───────────────────────────────────────────
-from trace_decorator import trace_module
+from _shared.observability.trace_decorator import trace_module
 trace_module(globals())
 
 if __name__ == "__main__":

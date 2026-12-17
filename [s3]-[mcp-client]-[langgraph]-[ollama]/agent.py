@@ -46,13 +46,13 @@ from pathlib import Path
 
 # ── path setup ────────────────────────────────────────
 sys.path.insert(0, str(Path(__file__).parent.parent))
-sys.path.insert(0, str(Path(__file__).parent.parent / "_shared"))
+
 
 # ── shared setup ──────────────────────────────────────
-import logging_config
+import _shared.observability.logging_config
 logging_config.setup()
 
-from ollama_client import get_chat_llm
+from _shared.llm.ollama_client import get_chat_llm
 
 # ── logging ───────────────────────────────────────────
 log = logging.getLogger("harness.s3.mcp-client")
@@ -137,7 +137,7 @@ async def run(alert: str) -> dict:
 
 
 # ── tracing ───────────────────────────────────────────
-from trace_decorator import trace_module
+from _shared.observability.trace_decorator import trace_module
 trace_module(globals())
 
 if __name__ == "__main__":
