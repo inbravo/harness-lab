@@ -40,7 +40,7 @@ ollama pull qwen2.5:7b        # ~4 GB, fast enough for all examples
 ollama serve                   # keep running in a separate terminal
 
 # 4. Verify
-python3 _shared/benchmark.py --dry-run
+python3 _shared/benchmark/benchmark.py --dry-run
 ```
 
 ---
@@ -51,7 +51,7 @@ python3 _shared/benchmark.py --dry-run
 
 ### Day 1 — Read the scenario
 - Read [README.md](README.md) fully (20 min)
-- Read [_shared/incident_store.py](_shared/incident_store.py) — this is the synthetic data the agent works with
+- Read [_shared/fixtures/incident_store.py](_shared/fixtures/incident_store.py) — this is the synthetic data the agent works with
 - **Question to answer:** What are the 4 tools? What does each return?
 
 ### Day 2 — Run the fixed pipeline
@@ -246,7 +246,7 @@ Compare to the FastMCP version. Same tools, different SDK. What changes?
 
 ### Day 1 — Read the scoring rubric
 - Read [BENCHMARKS.md](BENCHMARKS.md) and [BENCHMARK_RADAR.md](BENCHMARK_RADAR.md)
-- Read [_shared/scoring_rubric.py](_shared/scoring_rubric.py) (docstring and Call flow only — skip the implementation for now)
+- Read [_shared/fixtures/scoring_rubric.py](_shared/fixtures/scoring_rubric.py) (docstring and Call flow only — skip the implementation for now)
 - **Key question:** What is the difference between D1, D2, and D3?
 
 ### Day 2 — Read the fixtures
@@ -264,21 +264,21 @@ Pick one fixture. Read its `alert`, `expected_tools`, `golden_parameters`, `fix_
 
 ```bash
 # Dry run — no LLM calls, validates wiring
-python3 _shared/benchmark.py --probe _shared/benchmark_probe_ollama.py --dry-run
+python3 _shared/benchmark/benchmark.py --probe _shared/benchmark/benchmark_probe_ollama.py --dry-run
 
 # Live run
-python3 _shared/benchmark.py --probe _shared/benchmark_probe_ollama.py --out results/week4-baseline.json
+python3 _shared/benchmark/benchmark.py --probe _shared/benchmark/benchmark_probe_ollama.py --out results/week4-baseline.json
 ```
 
-Code: [_shared/benchmark.py](_shared/benchmark.py) · [_shared/benchmark_probe_ollama.py](_shared/benchmark_probe_ollama.py)
+Code: [_shared/benchmark/benchmark.py](_shared/benchmark/benchmark.py) · [_shared/benchmark/benchmark_probe_ollama.py](_shared/benchmark/benchmark_probe_ollama.py)
 
 Write down your D1, D2, D3 scores before reading the analysis.
 
 ### Day 4 — Distractor experiment
 
 ```bash
-python3 _shared/benchmark.py \
-  --probe _shared/benchmark_probe_ollama.py \
+python3 _shared/benchmark/benchmark.py \
+  --probe _shared/benchmark/benchmark_probe_ollama.py \
   --server "[s3]-[mcp-server]-[fastmcp]-[ollama]/server_with_distractors.py" \
   --out results/week4-distractor.json
 ```
@@ -373,7 +373,7 @@ python3 grader.py
 ```
 
 The model grades the model's own output. What can go wrong with this approach?
-Compare to the D1 keyword scorer in [_shared/scoring_rubric.py](_shared/scoring_rubric.py). When is each appropriate?
+Compare to the D1 keyword scorer in [_shared/fixtures/scoring_rubric.py](_shared/fixtures/scoring_rubric.py). When is each appropriate?
 
 ### Day 2 — Replay suite and tool grader
 
@@ -404,13 +404,13 @@ Budget enforcer: agent stops before exceeding step or token limits.
 
 ```bash
 # Generate 16 insurance fixtures from HuggingFace
-python3 _shared/fetch_insurance_fixtures.py --n 16
+python3 _shared/fixtures/fetch_insurance_fixtures.py --n 16
 
 # Read 3-4 fixtures from the output
 cat _domains/insurance/fixtures_hf_sample.json | python3 -m json.tool | head -80
 ```
 
-Code: [_shared/fetch_insurance_fixtures.py](_shared/fetch_insurance_fixtures.py) · [_domains/insurance/fixtures_hf_sample.json](_domains/insurance/fixtures_hf_sample.json)
+Code: [_shared/fixtures/fetch_insurance_fixtures.py](_shared/fixtures/fetch_insurance_fixtures.py) · [_domains/insurance/fixtures_hf_sample.json](_domains/insurance/fixtures_hf_sample.json)
 
 Compare an insurance fixture to an IT ops fixture. What is structurally the same? What differs?
 **Question:** What 4 MCP tools would an insurance domain server need?
@@ -562,10 +562,10 @@ Edit `policy.yaml` to add a new rule. Verify it takes effect without touching `a
 | [BENCHMARKS.md](BENCHMARKS.md) | Full dimension map and fixture layer design |
 | [BENCHMARK_RADAR.md](BENCHMARK_RADAR.md) | Benchmark landscape — what harness-lab borrows from each |
 | [results/FINDINGS.md](results/FINDINGS.md) | Evidence ledger — experiment results |
-| [_shared/incident_store.py](_shared/incident_store.py) | Synthetic LOGS, METRICS, RUNBOOKS, DEPLOY_HISTORY |
-| [_shared/scoring_rubric.py](_shared/scoring_rubric.py) | D1/D2/D3/cost scoring logic |
-| [_shared/benchmark.py](_shared/benchmark.py) | Benchmark runner |
-| [_shared/fetch_insurance_fixtures.py](_shared/fetch_insurance_fixtures.py) | HuggingFace insurance fixture fetcher |
+| [_shared/fixtures/incident_store.py](_shared/fixtures/incident_store.py) | Synthetic LOGS, METRICS, RUNBOOKS, DEPLOY_HISTORY |
+| [_shared/fixtures/scoring_rubric.py](_shared/fixtures/scoring_rubric.py) | D1/D2/D3/cost scoring logic |
+| [_shared/benchmark/benchmark.py](_shared/benchmark/benchmark.py) | Benchmark runner |
+| [_shared/fixtures/fetch_insurance_fixtures.py](_shared/fixtures/fetch_insurance_fixtures.py) | HuggingFace insurance fixture fetcher |
 | [requirements.txt](requirements.txt) | All Python dependencies |
 
 ---
