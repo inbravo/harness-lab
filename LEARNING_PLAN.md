@@ -342,19 +342,18 @@ Semantic memory retrieves by meaning, not by exact match.
 
 ### Day 4 — Orchestrator-worker (LangGraph)
 
-```bash
-cd [s5]-[orchestrator-worker]-[langgraph]-[ollama]
-python3 agent.py
-```
+> **Note:** `agent.py` is not yet implemented — this directory contains a README stub only.
 
-One orchestrator agent delegates to specialist workers. Trace who calls whom. Draw it on paper.
+→ Read [[s5]-[orchestrator-worker] README]([s5]-[orchestrator-worker]-[langgraph]-[ollama]/README.md)
+
+One orchestrator agent delegates to specialist workers. Read the README and draw the intended architecture on paper: who calls whom, what each worker's scope is, and what the orchestrator's decision logic looks like.
+**Question:** What information must the orchestrator pass to each worker? What must come back?
 
 ### Day 5 — Parallel workers (CrewAI)
 
-```bash
-cd [s5]-[parallel-workers]-[crewai]-[ollama]
-python3 agent.py
-```
+> **Note:** `agent.py` is not yet implemented — this directory contains a README stub only.
+
+→ Read [[s5]-[parallel-workers] README]([s5]-[parallel-workers]-[crewai]-[ollama]/README.md)
 
 Workers run in parallel. When does parallel help? When does it hurt?
 **Week 5 checkpoint:** You can describe three different memory strategies and name a scenario where each is the right choice.
@@ -367,35 +366,28 @@ Workers run in parallel. When does parallel help? When does it hurt?
 
 ### Day 1 — LLM-as-judge eval
 
-```bash
-cd [s6]-[answer-grader]-[llm-judge]-[ollama]
-python3 grader.py
-```
+> **Note:** `grader.py` is not yet implemented — this directory contains a README stub only.
+
+→ Read [[s6]-[answer-grader] README]([s6]-[answer-grader]-[llm-judge]-[ollama]/README.md)
 
 The model grades the model's own output. What can go wrong with this approach?
 Compare to the D1 keyword scorer in [_shared/fixtures/scoring_rubric.py](_shared/fixtures/scoring_rubric.py). When is each appropriate?
 
 ### Day 2 — Replay suite and tool grader
 
-```bash
-cd [s6]-[replay-suite]-[custom]-[ollama]
-python3 replay.py
+> **Note:** `replay.py` and `grader.py` are not yet implemented — these directories contain README stubs only.
 
-cd [s6]-[tool-grader]-[code]-[ollama]
-python3 grader.py
-```
+→ Read [[s6]-[replay-suite] README]([s6]-[replay-suite]-[custom]-[ollama]/README.md)
+→ Read [[s6]-[tool-grader] README]([s6]-[tool-grader]-[code]-[ollama]/README.md)
 
 **Question:** What is the difference between evaluating the final answer vs. evaluating the tool calls?
 
 ### Day 3 — Guardrails (S7)
 
-```bash
-cd [s7]-[approval-gate]-[hand-built]-[ollama]
-python3 agent.py
+> **Note:** `agent.py` for approval-gate and budget-enforcer is not yet implemented — these directories contain README stubs only.
 
-cd [s7]-[budget-enforcer]-[hand-built]-[ollama]
-python3 agent.py
-```
+→ Read [[s7]-[approval-gate] README]([s7]-[approval-gate]-[hand-built]-[ollama]/README.md)
+→ Read [[s7]-[budget-enforcer] README]([s7]-[budget-enforcer]-[hand-built]-[ollama]/README.md)
 
 Approval gate: human-in-the-loop before high-risk tool calls.
 Budget enforcer: agent stops before exceeding step or token limits.
