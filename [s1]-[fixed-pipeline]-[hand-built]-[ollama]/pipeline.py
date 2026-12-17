@@ -53,7 +53,6 @@ from pathlib import Path
 # ── path setup ────────────────────────────────────────
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-
 # ── shared setup ──────────────────────────────────────
 import _shared.observability.logging_config as logging_config
 logging_config.setup()
