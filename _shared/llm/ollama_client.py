@@ -10,6 +10,45 @@ multi-step reasoning.  This is the open-framework equivalent of Gemini 4
 Hydrogen's thinking_level knob — the same cost discipline, applied at model
 selection time rather than via an API parameter.
 
+Chat message roles:
+    Every call to client.chat.completions.create() sends a list of messages.
+    Each message carries a role that tells the LLM who is speaking:
+
+        system    — sets the LLM's persona, constraints, and output format.
+                    Written by the developer; sent on every call.  Models
+                    give it higher weight than user messages.  Never changes
+                    mid-conversation.
+        user      — the actual request: the alert text, a tool result, a
+                    follow-up question.  In a multi-turn ReAct loop, tool
+                    results are fed back as "user" messages so the model
+                    sees what each tool returned.
+        assistant — the LLM's own previous reply.  Re-sent in multi-turn
+                    loops so the model remembers what it decided earlier.
+        tool      — (OpenAI tool-call format) structured tool result.
+                    Logged below as [tol].
+
+    Single-turn (decompose.py, pipeline.py — one round trip, two messages):
+        messages = [
+            {"role": "system",  "content": "You are an incident analyst…"},
+            {"role": "user",    "content": "Alert: payment-api OOM. Investigate."},
+        ]
+
+    Multi-turn ReAct loop (react-loop, dynamic-agent — history re-sent every step):
+        messages = [
+            {"role": "system",    "content": "You are an agent. Tools: …"},
+            {"role": "user",      "content": "Investigate: payment-api OOM"},
+            {"role": "assistant", "content": "I'll call classify_incident"},   # step 1
+            {"role": "user",      "content": "<tool result: {category:…}>"},   # observation
+            {"role": "assistant", "content": "Now I'll gather evidence"},      # step 2
+            {"role": "user",      "content": "<tool result: {logs:…}>"},       # observation
+            …
+        ]
+
+    The full history is re-sent to the LLM on every step — this is what
+    "context window fills up" means, and why the compaction pattern (S4)
+    exists: once the history grows past a threshold it is summarised by
+    a second LLM call and replaced with a single assistant message.
+
 LLM call logging (opt-in):
     Set LLM_LOG=1 to log every message sent to and received from Ollama at
     INFO level on the "harness.llm" logger.  Off by default so benchmarks

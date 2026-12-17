@@ -121,7 +121,7 @@ python3 "[s1]-[fixed-pipeline]-[hand-built]-[ollama]/pipeline.py"
 Dry-run the benchmark (no LLM calls — validates wiring):
 
 ```bash
-python3 _shared/benchmark.py --probe _shared/benchmark_probe_ollama.py --dry-run
+python3 _shared/benchmark/benchmark.py --probe _shared/benchmark/benchmark_probe_ollama.py --dry-run
 ```
 
 > Activate the venv (`source .venv/bin/activate`) at the start of every session.
@@ -239,10 +239,10 @@ harness-lab is a framework, not just a demo. The incident investigation scenario
 **What stays the same (the framework):**
 
 ```
-_shared/scoring_rubric.py   D1 · D2 · D3 · cost graders — domain-agnostic
-_shared/benchmark.py        subprocess runner — works with any probe
-_shared/tracer.py           JSONL span tracer
-_shared/budget.py           BudgetEnforcer context manager
+_shared/fixtures/scoring_rubric.py   D1 · D2 · D3 · cost graders — domain-agnostic
+_shared/benchmark/benchmark.py       subprocess runner — works with any probe
+_shared/observability/tracer.py      JSONL span tracer
+_shared/context/budget.py            BudgetEnforcer context manager
 All seven step folders      architectural patterns — unchanged
 ```
 
@@ -250,7 +250,7 @@ All seven step folders      architectural patterns — unchanged
 
 | File | Replace with |
 |---|---|
-| `_shared/incident_store.py` | Your domain data: records, histories, policies, playbooks |
+| `_shared/fixtures/incident_store.py` | Your domain data: records, histories, policies, playbooks |
 | `[s3]-[mcp-server]-[fastmcp]-[ollama]/server.py` | Your 3–5 MCP tools that answer the domain's questions |
 | `_shared/fixtures/golden_fixtures.json` | Your 16 test scenarios with golden tool sequences and answers |
 
@@ -265,6 +265,40 @@ All seven step folders      architectural patterns — unchanged
 | Legal & compliance | Contract clauses, regulatory rules, precedents | `classify_obligation` · `fetch_clauses` · `lookup_regulation` | Contract review flags |
 
 The scoring rubric adapts automatically — update the keyword lists in your golden fixtures and the D1 / D2 / D3 graders work without code changes.
+
+---
+
+## How the Agent Talks to the LLM
+
+Every LLM call in harness-lab sends a list of **messages**, each with a role:
+
+| Role | Who writes it | What it carries |
+|---|---|---|
+| `system` | Developer | Persona, output format, constraints. Sent on every call. Models give it higher weight than the user message. |
+| `user` | Your code | The alert text, tool results, follow-up inputs. In a ReAct loop, each tool result is fed back as a new `user` message. |
+| `assistant` | The LLM | Its own previous reply. Re-sent in multi-turn loops so the model remembers what it decided. |
+
+**Single-turn** (pipeline.py, decompose.py) — one round trip, two messages:
+```python
+messages = [
+    {"role": "system", "content": "You are an incident analyst. Output JSON only."},
+    {"role": "user",   "content": "Alert: payment-api OOM. Investigate."},
+]
+```
+
+**Multi-turn ReAct loop** (react-loop, dynamic-agent) — the full history is re-sent to the LLM on every step:
+```python
+messages = [
+    {"role": "system",    "content": "You are an agent. Tools: …"},
+    {"role": "user",      "content": "Investigate: payment-api OOM"},
+    {"role": "assistant", "content": "I'll call classify_incident"},   # step 1
+    {"role": "user",      "content": "<tool result: {category:…}>"},   # observation
+    {"role": "assistant", "content": "Now I'll gather evidence"},      # step 2
+    {"role": "user",      "content": "<tool result: {logs:…}>"},       # observation
+]
+```
+
+The history growing on every step is what "context window fills up" means — and why S4 compaction exists. Set `LLM_LOG=1` to see every message in the logs.
 
 ---
 
@@ -300,16 +334,16 @@ flowchart TD
 
 ```bash
 # Ollama probe (no API key needed)
-python3 _shared/benchmark.py --probe _shared/benchmark_probe_ollama.py --layer canonical
+python3 _shared/benchmark/benchmark.py --probe _shared/benchmark/benchmark_probe_ollama.py --layer canonical
 
 # Anthropic probe (requires ANTHROPIC_API_KEY)
-python3 _shared/benchmark.py --layer canonical
+python3 _shared/benchmark/benchmark.py --layer canonical
 
 # Single fixture
-python3 _shared/benchmark.py --fixtures FIX-001
+python3 _shared/benchmark/benchmark.py --fixtures FIX-001
 
 # Full suite with JSON output
-python3 _shared/benchmark.py --out results/$(date +%F).json
+python3 _shared/benchmark/benchmark.py --out results/$(date +%F).json
 ```
 
 Exit code `0` = all pass · `1` = any fail — ready to gate CI.
@@ -341,21 +375,26 @@ See [BENCHMARK_RADAR.md](BENCHMARK_RADAR.md) for the landscape of open benchmark
 
 ```
 _shared/
-├── ollama_client.py              # get_llm() + model_for(task) — task-tiered model selection
-├── budget.py                     # BudgetEnforcer — step, time, cost + consecutive failure cap (HardStop)
-├── context_pruner.py             # prune_tool_outputs() — truncate stale tool results to prevent loop bloat
-├── incident_store.py             # 8 synthetic services: logs, metrics, runbooks, deploy history
-├── incident_generator.py         # 30 synthetic incidents, deterministic seed
-├── tracer.py                     # JSONL span tracer (TRACE=1 to enable)
-├── logging_config.py             # structured logging for the harness.* hierarchy
-├── grader.py                     # tool / argument / answer graders (S1–S2 tool names)
-├── benchmark_probe.py            # Anthropic-backed trace-emitting agent
-├── benchmark_probe_ollama.py     # Ollama-backed trace-emitting agent
-├── benchmark.py                  # fixture runner: load → probe → score → report
-└── fixtures/
-    ├── golden_fixtures.json      # 16 benchmark scenarios (8 canonical · 5 distractor · 3 edge-case)
-    ├── fixture_schema.json       # JSON Schema — field-level validation
-    └── scoring_rubric.py         # D1 · D2 · D3 · cost graders; importable
+├── llm/
+│   └── ollama_client.py          # get_llm() + model_for(task) — task-tiered model selection
+├── context/
+│   ├── budget.py                 # BudgetEnforcer — step, time, cost + consecutive failure cap (HardStop)
+│   └── context_pruner.py        # prune_tool_outputs() — truncate stale tool results to prevent loop bloat
+├── fixtures/
+│   ├── incident_store.py         # 8 synthetic services: logs, metrics, runbooks, deploy history
+│   ├── incident_generator.py     # 30 synthetic incidents, deterministic seed
+│   ├── golden_fixtures.json      # 16 benchmark scenarios (8 canonical · 5 distractor · 3 edge-case)
+│   ├── fixture_schema.json       # JSON Schema — field-level validation
+│   └── scoring_rubric.py         # D1 · D2 · D3 · cost graders; importable
+├── observability/
+│   ├── tracer.py                 # JSONL span tracer (TRACE=1 to enable)
+│   ├── logging_config.py         # structured logging for the harness.* hierarchy
+│   └── trace_decorator.py        # @trace_module — ENTER/EXIT logging on every function
+└── benchmark/
+    ├── grader.py                 # tool / argument / answer graders (S1–S2 tool names)
+    ├── benchmark_probe.py        # Anthropic-backed trace-emitting agent
+    ├── benchmark_probe_ollama.py # Ollama-backed trace-emitting agent
+    └── benchmark.py             # fixture runner: load → probe → score → report
 ```
 
 ---
