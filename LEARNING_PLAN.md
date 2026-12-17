@@ -69,10 +69,10 @@ Read the code before running. Trace the tool call sequence in your head first.
 **Question to answer:** What happens if the alert is about a database issue but the pipeline always calls `lookup_runbook("network")`?
 
 ### Day 3 — Break it intentionally
-- Edit [pipeline.py]([s1]-[fixed-pipeline]-[hand-built]-[ollama]/pipeline.py): swap the order of `gather_evidence` and `classify_incident`
+- Edit [pipeline.py]([s1]-[fixed-pipeline]-[hand-built]-[ollama]/pipeline.py): in `run()`, call `step_symptoms` before `step_classify` (move the `step_symptoms` call up, before `c =` is assigned)
 - Run again. What breaks? Why?
 - Restore the original order.
-- **Insight:** Fixed pipelines are brittle. The order is hard-coded, not reasoned.
+- **Insight:** `step_symptoms` receives `c` (the classify output) as an argument — it cannot run before `step_classify` produces it. Fixed pipelines are brittle because step order is hard-coded, not reasoned.
 
 ### Day 4 — Read the decomposition variant
 
