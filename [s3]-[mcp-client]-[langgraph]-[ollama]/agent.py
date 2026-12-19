@@ -104,16 +104,17 @@ async def run(alert: str) -> dict:
 
     t0 = time.monotonic()
 
-    async with MultiServerMCPClient(SERVER_CONFIG) as client:
-        tools = client.get_tools()
-        log.info("loaded %d MCP tools: %s", len(tools), [t.name for t in tools])
+    # langchain-mcp-adapters >= 0.1: the client is no longer a context manager.
+    client = MultiServerMCPClient(SERVER_CONFIG)
+    tools  = await client.get_tools()
+    log.info("loaded %d MCP tools: %s", len(tools), [t.name for t in tools])
 
-        llm   = get_chat_llm()
-        graph = create_react_agent(llm, tools=tools, state_modifier=_SYSTEM)
+    llm   = get_chat_llm()
+    graph = create_react_agent(llm, tools=tools, prompt=_SYSTEM)   # `prompt` replaced `state_modifier`
 
-        response = await graph.ainvoke({
-            "messages": [HumanMessage(content=f"Investigate this alert: {alert}")]
-        })
+    response = await graph.ainvoke({
+        "messages": [HumanMessage(content=f"Investigate this alert: {alert}")]
+    })
 
     elapsed  = round(time.monotonic() - t0, 2)
     messages = response.get("messages", [])

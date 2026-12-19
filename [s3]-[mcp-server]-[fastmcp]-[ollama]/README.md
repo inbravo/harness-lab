@@ -33,7 +33,7 @@ flowchart LR
         R2["Resource: incident://runbooks/{category}"]
     end
 
-    subgraph SHARED["_shared/incident_store.py"]
+    subgraph SHARED["_shared/fixtures/incident_store.py"]
         DS["LOGS · METRICS · RUNBOOKS · DEPLOY_HISTORY"]
     end
 
@@ -192,7 +192,7 @@ $ mcp dev server.py
                                      │  reads from
                                      ▼
                      ┌────────────────────────────────────┐
-                     │  _shared/incident_store.py          │
+                     │  _shared/fixtures/incident_store.py          │
                      │                                     │
                      │  DEPLOY_HISTORY = {                 │
                      │    "checkout-service": [            │

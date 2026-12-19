@@ -159,11 +159,11 @@ That is harness-lab's specific contribution: D1/D2/D3 scoring combined with proc
 
 ```bash
 # Baseline — clean server (4 tools)
-python3 _shared/benchmark.py --probe _shared/benchmark_probe_ollama.py --out results/clean.json
+python3 _shared/benchmark/benchmark.py --probe _shared/benchmark/benchmark_probe_ollama.py --out results/clean.json
 
 # Distractor condition — 10 tools, 6 are wrong
-python3 _shared/benchmark.py \
-    --probe _shared/benchmark_probe_ollama.py \
+python3 _shared/benchmark/benchmark.py \
+    --probe _shared/benchmark/benchmark_probe_ollama.py \
     --server "[s3]-[mcp-server]-[fastmcp]-[ollama]/server_with_distractors.py" \
     --out results/distractor.json
 ```
@@ -176,7 +176,7 @@ A drop in D2 (tool selection accuracy) between `clean.json` and `distractor.json
 
 ### 2. HuggingFace Insurance Reliability Benchmark → fixture set
 
-`_shared/fetch_insurance_fixtures.py` pulls the `pashas/insurance-ai-reliability-benchmark` dataset (510 scenarios, Apache 2.0) and converts a stratified sample to the harness-lab golden fixture format.
+`_shared/fixtures/fetch_insurance_fixtures.py` pulls the `pashas/insurance-ai-reliability-benchmark` dataset (510 scenarios, Apache 2.0) and converts a stratified sample to the harness-lab golden fixture format.
 
 **Prerequisites:**
 
@@ -188,13 +188,13 @@ pip install datasets
 
 ```bash
 # Default: 50 scenarios from the test split → _domains/insurance/fixtures_hf_sample.json
-python3 _shared/fetch_insurance_fixtures.py
+python3 _shared/fixtures/fetch_insurance_fixtures.py
 
 # Minimal fixture set (16 for quick iteration)
-python3 _shared/fetch_insurance_fixtures.py --n 16
+python3 _shared/fixtures/fetch_insurance_fixtures.py --n 16
 
 # Full 510 scenarios
-python3 _shared/fetch_insurance_fixtures.py --split all --n 510
+python3 _shared/fixtures/fetch_insurance_fixtures.py --split all --n 510
 ```
 
 The script maps each scenario to a fixture with `expected_tools` derived from the category (e.g., `claim_intake` → `classify_claim + gather_claim_evidence`) and `layer` derived from difficulty (Easy→canonical, Medium→distractor, Hard→edge_case). The `_domains/insurance/` folder and `server.py` with the matching tools are tracked in [GitHub Issue #45](https://github.com/inbravo/harness-lab/issues/45).

@@ -80,7 +80,9 @@ log = logging.getLogger("harness.fetch-insurance-fixtures")
 # ── constants ─────────────────────────────────────────
 HF_DATASET   = "pashas/insurance-ai-reliability-benchmark"
 DEFAULT_N    = 50
-DEFAULT_OUT  = Path(__file__).parent.parent / "_domains" / "insurance" / "fixtures_hf_sample.json"
+_ROOT        = Path(__file__).resolve().parent.parent.parent   # repo root (this file is in _shared/fixtures/)
+sys.path.insert(0, str(_ROOT))                                  # so `_shared` resolves when run as a script
+DEFAULT_OUT  = _ROOT / "_domains" / "insurance" / "fixtures_hf_sample.json"
 
 # ── category → tool sequence ──────────────────────────
 _CATEGORY_TOOLS: dict[str, list[str]] = {

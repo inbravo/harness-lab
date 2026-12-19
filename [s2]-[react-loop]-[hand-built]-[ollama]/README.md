@@ -35,8 +35,8 @@ flowchart TD
 
 - OpenAI-compatible tool-calling against local Ollama
 - Bare `messages` list as the loop's only state
-- `BudgetEnforcer` from `_shared/budget.py` for step and time cap
-- Optional JSONL tracing via `_shared/tracer.py`
+- `BudgetEnforcer` from `_shared/context/budget.py` for step and time cap
+- Optional JSONL tracing via `_shared/observability/tracer.py`
 - Deterministic synthetic tools (no live services needed)
 
 ## Run

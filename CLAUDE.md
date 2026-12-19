@@ -17,9 +17,9 @@ Where `framework` is one of: `hand-built`, `langgraph`, `crewai`, `mcp-python`, 
 
 - Python only. No TypeScript.
 - Hand-built examples must import nothing from LangChain, CrewAI, or similar — only `openai` (Ollama-compatible client), `sqlite3`, stdlib.
-- All agents must respect `MAX_STEPS = 25` from `_shared/budget.py`.
-- All agents must emit JSONL traces via `_shared/tracer.py` when `TRACE=1` env var is set.
-- Synthetic incidents come from `_shared/incident_generator.py` — do not hardcode incidents in example files.
+- All agents must respect `MAX_STEPS = 25` from `_shared/context/budget.py`.
+- All agents must emit JSONL traces via `_shared/observability/tracer.py` when `TRACE=1` env var is set.
+- Synthetic incidents come from `_shared/fixtures/incident_generator.py` — do not hardcode incidents in example files.
 
 ## Domain
 

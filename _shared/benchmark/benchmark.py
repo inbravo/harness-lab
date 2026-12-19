@@ -67,17 +67,18 @@ from pathlib import Path
 from typing import Any
 
 # ── paths ─────────────────────────────────────────────
-_HERE         = Path(__file__).parent
-_FIXTURES_PATH = _HERE / "fixtures" / "golden_fixtures.json"
+_HERE         = Path(__file__).resolve().parent          # _shared/benchmark/
+_ROOT         = _HERE.parent.parent                      # repo root
+_FIXTURES_PATH = _HERE.parent / "fixtures" / "golden_fixtures.json"
 _DEFAULT_PROBE  = _HERE / "benchmark_probe.py"
 _DEFAULT_SERVER = (
-    _HERE.parent
+    _ROOT
     / "[s3]-[mcp-server]-[fastmcp]-[ollama]"
     / "server.py"
 )
 
 # ── scoring rubric ────────────────────────────────────
-sys.path.insert(0, str(_HERE.parent))   # allow `from _shared.fixtures.scoring_rubric`
+sys.path.insert(0, str(_ROOT))   # allow `from _shared.fixtures.scoring_rubric`
 from _shared.fixtures.scoring_rubric import (   # noqa: E402
     load_fixtures,
     score_fixture,

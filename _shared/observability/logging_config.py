@@ -34,7 +34,7 @@ import logging
 import logging.handlers
 from pathlib import Path
 
-LOG_FILE = Path(__file__).parent.parent / "logs" / "harness-lab.log"
+LOG_FILE = Path(__file__).resolve().parent.parent.parent / "logs" / "harness-lab.log"   # repo-root logs/ (this file is in _shared/observability/)
 
 _configured = False
 

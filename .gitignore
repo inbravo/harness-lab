@@ -10,3 +10,4 @@ dist/
 build/
 .venv/
 venv/
+/\[s4\]-\[semantic-memory\]-\[chromadb\]-\[ollama\]/.chromadb

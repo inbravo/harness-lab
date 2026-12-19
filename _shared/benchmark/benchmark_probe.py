@@ -72,8 +72,10 @@ MAX_TURNS     = 12          # hard safety cap; prevents runaway loops
 
 # Server script: same directory as this file, then one level up into the fastmcp example.
 # Override with BENCHMARK_SERVER env var.
+_ROOT = Path(__file__).resolve().parent.parent.parent   # repo root (this file is in _shared/benchmark/)
+sys.path.insert(0, str(_ROOT))                          # so `_shared` resolves when run as a script
 _DEFAULT_SERVER = (
-    Path(__file__).parent.parent
+    _ROOT
     / "[s3]-[mcp-server]-[fastmcp]-[ollama]"
     / "server.py"
 )

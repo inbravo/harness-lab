@@ -58,6 +58,7 @@ from pathlib import Path
 
 # ── reuse real tools from server.py ──────────────────
 sys.path.insert(0, str(Path(__file__).parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # repo root, so `_shared` resolves when launched over stdio
 
 
 import _shared.observability.logging_config as logging_config

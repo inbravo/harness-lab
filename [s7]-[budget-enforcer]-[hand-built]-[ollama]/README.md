@@ -1,6 +1,6 @@
 # S7 — Budget Enforcer (hand-built, Ollama)
 
-Wraps any agent with `_shared/budget.py::BudgetEnforcer`. Demonstrates three caps:
+Wraps any agent with `_shared/context/budget.py::BudgetEnforcer`. Demonstrates three caps:
 
 | Cap | Default | On exceed |
 |---|---|---|

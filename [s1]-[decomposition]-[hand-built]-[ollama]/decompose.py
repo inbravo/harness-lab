@@ -180,8 +180,11 @@ def decompose(alert: str) -> list[dict]:
     )
     raw   = response.choices[0].message.content or "[]"
     tasks = _parse_json(raw)
+    log.info("LLM decomposition output: %s", raw)
     if not isinstance(tasks, list) or not tasks:
         log.warning("decomposition produced no tasks — using default sequence")
+
+        ## Default task graph if LLM fails to produce valid JSON
         tasks = [
             {"id": "t1", "action": "classify_incident",    "type": "fixed",
              "args": {"alert": alert}, "reason": "Determine category and service"},

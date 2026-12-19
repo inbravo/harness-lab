@@ -66,6 +66,7 @@ from pathlib import Path
 
 
 # ── shared setup ──────────────────────────────────────
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # repo root, so `_shared` resolves when launched over stdio
 import _shared.observability.logging_config as logging_config
 logging_config.setup()
 

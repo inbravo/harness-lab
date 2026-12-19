@@ -52,6 +52,7 @@ from pathlib import Path
 
 
 # ── shared setup ──────────────────────────────────────
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # repo root, so `_shared` resolves when launched over stdio
 import _shared.observability.logging_config as logging_config
 logging_config.setup()
 
@@ -65,6 +66,7 @@ try:
     import mcp.types as types
     from mcp.server              import Server
     from mcp.server.stdio        import stdio_server
+    from mcp.server.lowlevel     import NotificationOptions
     from mcp.server.models       import InitializationOptions
 except ImportError as exc:
     raise ImportError("mcp>=1.0.0 required: pip install 'mcp[cli]'") from exc
@@ -206,7 +208,7 @@ async def main() -> None:
                 server_name="incident-investigator-sdk",
                 server_version="1.0.0",
                 capabilities=server.get_capabilities(
-                    notification_options=None,
+                    notification_options=NotificationOptions(),
                     experimental_capabilities={},
                 ),
             ),
