@@ -70,7 +70,7 @@ from langchain_core.messages import HumanMessage
 from langchain_core.tools    import tool
 
 try:
-    from langgraph.prebuilt import create_react_agent
+    from langchain.agents import create_agent
 except ImportError as exc:
     raise ImportError(
         "langgraph>=0.2.0 required: pip install langgraph"
@@ -219,7 +219,7 @@ def build_graph():
         Compiled LangGraph agent ready for invoke().
     """
     llm = get_chat_llm()
-    return create_react_agent(llm, tools=TOOLS, state_modifier=_SYSTEM)
+    return create_agent(llm, tools=TOOLS, system_prompt=_SYSTEM)
 
 
 # ── public API ────────────────────────────────────────

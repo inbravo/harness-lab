@@ -1,10 +1,7 @@
 from openai import OpenAI
 
 client = OpenAI(base_url="http://localhost:11434/v1", api_key="ollama")
-
-response = client.chat.completions.create(
-    model="llama3.1:8b",
-    messages=[
+message =[
         {
             "role": "system",
             "content": (
@@ -34,7 +31,13 @@ response = client.chat.completions.create(
                 "  synthesise:           {\"args\": {}}   — open-ended, no pre-planned args needed"
             ),
         },
-    ],
+    ]
+
+print("Sending request to Ollama LLM... %s" % message)
+
+response = client.chat.completions.create(
+    model="llama3.1:8b",
+    messages=message
 )
 
 print("Response from Ollama LLM:---")
