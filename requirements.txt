@@ -6,7 +6,7 @@ openai>=1.0.0
 
 # S1 dynamic-agent + S5 multi-agent (LangGraph)
 langgraph>=0.2.0
-langchain>=0.3.0
+langchain>=1.0.0               # create_agent needs 1.0+
 langchain-core>=0.3.0
 langchain-ollama>=0.2.0        # ChatOllama for LangGraph examples
 

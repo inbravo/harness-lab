@@ -66,7 +66,7 @@ from _shared.observability.tracer         import Tracer
 log = logging.getLogger("harness.s1.dynamic-agent")
 
 # ── langgraph imports ─────────────────────────────────
-from langchain_core.messages import HumanMessage
+from langchain_core.messages import HumanMessage, ToolMessage
 from langchain_core.tools    import tool
 
 try:
@@ -191,7 +191,14 @@ def check_deploy_history(service: str) -> dict:
     return {"service": service, "recent_deploys": deploys}
 
 
-TOOLS = [classify_incident, gather_evidence, lookup_runbook, check_deploy_history]
+# The order of this list does NOT control the order of tool calls. It only tells
+# the model which tools exist; the model picks the next one at each step.
+# The usual sequence comes mostly from the "Rules" in _SYSTEM below. Those are
+# instructions, not guarantees: the model can skip, repeat or reorder tools, or
+# ask for several at once, especially with a different model or alert.
+# If the order must always be the same, call the tools from code or wire them as
+# fixed steps in a graph (compare the s1 fixed-pipeline example).
+TOOLS = [classify_incident, gather_evidence, check_deploy_history, lookup_runbook]
 
 # ── system prompt ─────────────────────────────────────
 _SYSTEM = (
@@ -241,9 +248,12 @@ def run(alert: str, max_steps: int = 15) -> dict:
     tools_called: list[str] = []
 
     with BudgetEnforcer(max_steps=max_steps) as budget:
+
+        # Get current system time
         t0 = time.monotonic()
         with tracer.span("s1-dynamic-agent-run") as span:
             try:
+                # Invoke the LangGraph agent with the alert as a HumanMessage
                 response = graph.invoke({
                     "messages": [HumanMessage(content=f"Investigate this alert: {alert}")]
                 })
@@ -251,13 +261,27 @@ def run(alert: str, max_steps: int = 15) -> dict:
                 log.error("LangGraph invoke failed: %s", exc)
                 return {"error": str(exc), "steps": 0, "budget": budget.summary}
 
+        # Get current system time - t0 to calculate elapsed time
         elapsed = round(time.monotonic() - t0, 2)
+
+        # Extract messages called from the response
         messages = response.get("messages", [])
 
+        # Tool results arrive as separate ToolMessages, matched to the request by call id
+        results = {m.tool_call_id: m.content for m in messages if isinstance(m, ToolMessage)}
+
+        # Extract tools called from the messages
         for msg in messages:
+
+            # Extract tool calls from the message if present
             for tc in getattr(msg, "tool_calls", None) or []:
                 tools_called.append(tc["name"] if isinstance(tc, dict) else tc.name)
+
+                # Tick the budget for each tool call
                 budget.tick()
+
+                # Log each tool call and its response
+                log.info("tool call: %s → %s", tools_called[-1], results.get(tc["id"], "<no result>"))
 
         answer = messages[-1].content if messages else ""
         span.set("tools_called", tools_called)
