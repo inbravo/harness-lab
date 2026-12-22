@@ -69,6 +69,7 @@ import _shared.observability.logging_config as logging_config
 logging_config.setup()
 
 from _shared.llm.ollama_client import DEFAULT_MODEL, get_llm
+from _shared.llm.safe_tool_call import safe_tool_call, is_bad_call
 
 # ── logging ───────────────────────────────────────────
 log = logging.getLogger("harness.s7.policy_code")
@@ -365,10 +366,11 @@ def run(alert: str, mode: str = "policy-code", max_steps: int = 15) -> dict:
                         policy_events.append({"step": step + 1, "fn": fn, "action": "warned", **verdict})
 
                 dispatch = TOOL_DISPATCH.get(fn)
-                result   = dispatch(args) if dispatch else {"error": f"Unknown tool: {fn}"}
+                result   = safe_tool_call(fn, args, TOOLS, lambda: dispatch(args)) if dispatch else {"error": f"Unknown tool: {fn}"}
                 tools_called.append(fn)
 
-                if enforcer:
+                # a rejected call never ran, so it must not satisfy or count against a rule
+                if enforcer and not is_bad_call(result):
                     enforcer.record_call(fn)
                     if fn == "classify_incident" and isinstance(result, dict):
                         enforcer.set_severity(result.get("severity", "P3"))

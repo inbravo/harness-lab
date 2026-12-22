@@ -55,6 +55,7 @@ import _shared.observability.logging_config as logging_config
 logging_config.setup()
 
 from _shared.llm.ollama_client import DEFAULT_MODEL, get_llm
+from _shared.llm.safe_tool_call import safe_tool_call
 
 # ── logging ───────────────────────────────────────────
 log = logging.getLogger("harness.s3.deferred_tools")
@@ -359,7 +360,7 @@ def run(alert: str, mode: str = "deferred", max_steps: int = 20) -> dict:
                         log.info("  → deferred: injected %d schemas for category '%s'", len(new_schemas), cat)
                 else:
                     dispatch = TOOL_DISPATCH.get(fn)
-                    result_str = json.dumps(dispatch(args)) if dispatch else json.dumps({"error": f"Unknown tool: {fn}"})
+                    result_str = json.dumps(safe_tool_call(fn, args, all_schemas, lambda: dispatch(args))) if dispatch else json.dumps({"error": f"Unknown tool: {fn}"})
 
                 messages.append({
                     "role":         "tool",

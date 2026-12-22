@@ -58,6 +58,7 @@ logging_config.setup()
 
 from _shared.fixtures.incident_store import DEPLOY_HISTORY, LOGS, METRICS, RUNBOOKS
 from _shared.llm.ollama_client  import DEFAULT_MODEL, get_llm
+from _shared.llm.safe_tool_call import safe_tool_call
 
 # ── logging ───────────────────────────────────────────
 log = logging.getLogger("harness.s2.failure-modes")
@@ -138,7 +139,8 @@ def _run_f1(alert: str) -> dict:
                     raw_args = "{bad json"
                 try:
                     args   = json.loads(raw_args)
-                    result = DISPATCH[tc.function.name](**args)
+                    result = safe_tool_call(tc.function.name, args, TOOLS,
+                                            lambda: DISPATCH[tc.function.name](**args))
                     log.info("F1 step %d — %s OK", step + 1, tc.function.name)
                 except json.JSONDecodeError:
                     result = (
@@ -178,7 +180,8 @@ def _run_f2(alert: str) -> dict:
                 else:
                     seen_calls.add(call_key)
                     args   = json.loads(tc.function.arguments)
-                    result = DISPATCH[tc.function.name](**args)
+                    result = safe_tool_call(tc.function.name, args, TOOLS,
+                                            lambda: DISPATCH[tc.function.name](**args))
                     log.info("F2 step %d — %s OK", step + 1, tc.function.name)
                 messages.append({"role": "tool", "tool_call_id": tc.id,
                                  "content": json.dumps(result)})
@@ -209,7 +212,8 @@ def _run_f3(alert: str) -> dict:
             for tc in msg.tool_calls:
                 tools_called += 1
                 args   = json.loads(tc.function.arguments)
-                result = DISPATCH.get(tc.function.name, lambda **_: {"error": "unknown tool"})(**args)
+                result = safe_tool_call(tc.function.name, args, TOOLS,
+                                        lambda: DISPATCH[tc.function.name](**args))
                 log.info("F3 step %d — %s", step + 1, tc.function.name)
                 messages.append({"role": "tool", "tool_call_id": tc.id,
                                  "content": json.dumps(result)})
@@ -246,7 +250,8 @@ def _run_f4(alert: str) -> dict:
             for tc in msg.tool_calls:
                 tools_called.append(tc.function.name)
                 args   = json.loads(tc.function.arguments)
-                result = DISPATCH.get(tc.function.name, lambda **_: {})(**args)
+                result = safe_tool_call(tc.function.name, args, TOOLS,
+                                        lambda: DISPATCH[tc.function.name](**args))
                 messages.append({"role": "tool", "tool_call_id": tc.id,
                                  "content": json.dumps(result)})
     return {"mode": "F4", "status": "incomplete", "steps": 10}
@@ -278,7 +283,7 @@ def _run_f5(alert: str) -> dict:
                     log.warning("F5 step %d — hallucinated tool '%s' rejected", step + 1, fn)
                 else:
                     args   = json.loads(tc.function.arguments)
-                    result = DISPATCH[fn](**args)
+                    result = safe_tool_call(fn, args, TOOLS, lambda: DISPATCH[fn](**args))
                     log.info("F5 step %d — %s OK", step + 1, fn)
                 messages.append({"role": "tool", "tool_call_id": tc.id,
                                  "content": json.dumps(result)})

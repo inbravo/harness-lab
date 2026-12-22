@@ -50,6 +50,7 @@ import _shared.observability.logging_config as logging_config
 logging_config.setup()
 
 from _shared.llm.ollama_client import DEFAULT_MODEL, get_llm
+from _shared.llm.safe_tool_call import safe_tool_call
 
 # ── logging ───────────────────────────────────────────
 log = logging.getLogger("harness.s3.tool-design")
@@ -197,7 +198,7 @@ def _react_loop(alert: str, tools: list[dict]) -> dict:
                 fn   = tc.function.name
                 args = json.loads(tc.function.arguments)
                 tools_called.append(fn)
-                result = DISPATCH.get(fn, lambda **_: {"error": f"unknown: {fn}"})(**args)
+                result = safe_tool_call(fn, args, tools, lambda: DISPATCH[fn](**args))
                 messages.append({"role": "tool", "tool_call_id": tc.id,
                                  "content": json.dumps(result)})
         elif msg.content:

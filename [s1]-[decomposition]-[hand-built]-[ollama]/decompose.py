@@ -216,7 +216,7 @@ def run(alert: str) -> dict:
     for task in task_graph:
         action = task.get("action", "")
         t_type = task.get("type",   "fixed")
-        args   = task.get("args",   {})
+        args   = task.get("args") or {}
 
         # ── fill runtime args from accumulated evidence ────
         if action == "classify_incident":
@@ -233,7 +233,12 @@ def run(alert: str) -> dict:
             args["service"]  = clf.get("affected_service", "unknown")
 
         if t_type == "fixed" and action in FIXED_DISPATCH:
-            result = FIXED_DISPATCH[action](args)
+            # the model planned these arguments, so they can be wrong
+            try:
+                result = FIXED_DISPATCH[action](args)
+            except TypeError as e:
+                log.warning("bad arguments for %s: %s", action, e)
+                result = {"error": f"Bad tool call: {e}"}
             log.info("fixed task %s → %s", action, str(result)[:60])
         elif action == "synthesise":
             result = _llm_reason(task, evidence)

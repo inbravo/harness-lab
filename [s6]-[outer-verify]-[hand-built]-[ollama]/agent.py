@@ -62,6 +62,7 @@ import _shared.observability.logging_config as logging_config
 logging_config.setup()
 
 from _shared.llm.ollama_client import DEFAULT_MODEL, get_llm
+from _shared.llm.safe_tool_call import safe_tool_call
 
 # ── logging ───────────────────────────────────────────
 log = logging.getLogger("harness.s6.outer_verify")
@@ -215,7 +216,7 @@ def inner_run(alert: str, hint: str = "", max_steps: int = 15) -> dict:
                 args = json.loads(tc.function.arguments) if tc.function.arguments else {}
                 log.info("  agent step %d — %s(%s)", step + 1, fn, json.dumps(args))
                 dispatch = TOOL_DISPATCH.get(fn)
-                result   = dispatch(args) if dispatch else {"error": f"Unknown tool: {fn}"}
+                result   = safe_tool_call(fn, args, TOOLS, lambda: dispatch(args)) if dispatch else {"error": f"Unknown tool: {fn}"}
                 tool_trace.append({"fn": fn, "args": args, "result": result})
                 messages.append({"role": "tool", "tool_call_id": tc.id, "content": json.dumps(result)})
         elif msg.content:

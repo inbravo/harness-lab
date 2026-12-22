@@ -53,6 +53,7 @@ logging_config.setup()
 
 from _shared.context.budget        import BudgetEnforcer, BudgetExceeded
 from _shared.llm.ollama_client import DEFAULT_MODEL, get_llm
+from _shared.llm.safe_tool_call import safe_tool_call
 from _shared.observability.tracer        import Tracer
 
 # ── logging ───────────────────────────────────────────
@@ -271,7 +272,7 @@ def run(alert: str, max_steps: int = 25) -> dict:
                         log.info("step %d — %s(%s)", step + 1, fn, json.dumps(args))
                         span.set("tool", fn)
                         span.set("args", args)
-                        result = TOOL_DISPATCH[fn](args)
+                        result = safe_tool_call(fn, args, TOOLS, lambda: TOOL_DISPATCH[fn](args))
                         span.set("result_len", len(str(result)))
                         messages.append({
                             "role":        "tool",
@@ -283,7 +284,13 @@ def run(alert: str, max_steps: int = 25) -> dict:
                     span.set("type", "reasoning")
                     messages.append({"role": "assistant", "content": msg.content})
                 else:
-                    break
+                    log.warning("step %d — empty reply from model", step + 1)
+                    return {
+                        "error":        "model returned an empty reply without a final answer",
+                        "steps":        step + 1,
+                        "tools_called": tools_called,
+                        "budget":       budget.summary,
+                    }
 
                 try:
                     budget.tick()

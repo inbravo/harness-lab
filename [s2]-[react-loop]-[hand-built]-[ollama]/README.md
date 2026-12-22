@@ -13,7 +13,7 @@ while not done:
 ## Step Diagram
 
 ```mermaid
-flowchart TD
+flowchart LR
     A([P1 Alert]) --> B[Thought]
     B --> C[Action / Tool Call]
     C --> D[Observation]

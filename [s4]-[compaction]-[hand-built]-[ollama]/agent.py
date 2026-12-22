@@ -63,6 +63,7 @@ import _shared.observability.logging_config as logging_config
 logging_config.setup()
 
 from _shared.llm.ollama_client import DEFAULT_MODEL, get_llm
+from _shared.llm.safe_tool_call import safe_tool_call
 
 # ── logging ───────────────────────────────────────────
 log = logging.getLogger("harness.s4.compaction")
@@ -307,13 +308,13 @@ def run_session(mode: str = "summarise", show_compaction: bool = False, max_step
                 break
 
             if msg.tool_calls:
-                messages.append(msg)
+                messages.append(msg.model_dump(exclude_none=True))
                 for tc in msg.tool_calls:
                     fn   = tc.function.name
                     args = json.loads(tc.function.arguments) if tc.function.arguments else {}
                     log.info("  step %d — %s(%s)", step + 1, fn, json.dumps(args))
                     dispatch = TOOL_DISPATCH.get(fn)
-                    result   = dispatch(args) if dispatch else {"error": f"Unknown tool: {fn}"}
+                    result   = safe_tool_call(fn, args, TOOLS, lambda: dispatch(args)) if dispatch else {"error": f"Unknown tool: {fn}"}
                     messages.append({"role": "tool", "tool_call_id": tc.id, "content": json.dumps(result)})
             else:
                 break

@@ -57,6 +57,7 @@ import _shared.observability.logging_config as logging_config
 logging_config.setup()
 
 from _shared.llm.ollama_client import DEFAULT_MODEL, get_llm
+from _shared.llm.safe_tool_call import safe_tool_call
 
 # ── logging ───────────────────────────────────────────
 log = logging.getLogger("harness.s3.skills")
@@ -348,7 +349,8 @@ def run(alert: str, tools: list[dict], skill_instructions: str, max_steps: int =
                 tools_called.append(fn)
                 log.info("step %d — %s(%s)", step + 1, fn, json.dumps(args))
                 dispatch = TOOL_DISPATCH.get(fn)
-                result   = dispatch(args) if dispatch else {"error": f"Unknown tool: {fn}"}
+                result   = safe_tool_call(fn, args, list(_ALL_TOOL_SCHEMAS.values()),
+                                          lambda: dispatch(args)) if dispatch else {"error": f"Unknown tool: {fn}"}
                 messages.append({"role": "tool", "tool_call_id": tc.id, "content": json.dumps(result)})
         elif msg.content:
             messages.append({"role": "assistant", "content": msg.content})

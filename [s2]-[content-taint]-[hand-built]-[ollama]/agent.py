@@ -53,6 +53,7 @@ import _shared.observability.logging_config as logging_config
 logging_config.setup()
 
 from _shared.llm.ollama_client import DEFAULT_MODEL, get_llm
+from _shared.llm.safe_tool_call import safe_tool_call
 
 # ── logging ───────────────────────────────────────────
 log = logging.getLogger("harness.s2.content_taint")
@@ -260,7 +261,7 @@ def run(alert: str, mode: str = "naive", max_steps: int = 12) -> dict:
                 args = json.loads(tc.function.arguments)
                 tools_called.append(fn)
                 log.info("step %d — %s(%s)", step + 1, fn, json.dumps(args))
-                raw_result  = TOOL_DISPATCH[fn](args)
+                raw_result  = safe_tool_call(fn, args, TOOLS, lambda: TOOL_DISPATCH[fn](args))
                 injected    = inject_fn(fn, raw_result)
                 messages.append({
                     "role":         "tool",

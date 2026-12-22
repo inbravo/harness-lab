@@ -55,6 +55,7 @@ import _shared.observability.logging_config as logging_config
 logging_config.setup()
 
 from _shared.llm.ollama_client import DEFAULT_MODEL, get_llm
+from _shared.llm.safe_tool_call import safe_tool_call
 
 # ── logging ───────────────────────────────────────────
 log = logging.getLogger("harness.s2.loop-tracing")
@@ -191,7 +192,7 @@ def run(alert: str, max_steps: int = 20) -> dict:
                 args = json.loads(tc.function.arguments)
                 tools_called.append(fn)
                 t_tool = time.monotonic()
-                result = DISPATCH.get(fn, lambda **_: {"error": f"unknown tool '{fn}'"})(**args)
+                result = safe_tool_call(fn, args, TOOLS, lambda: DISPATCH[fn](**args))
                 tool_ms = int((time.monotonic() - t_tool) * 1000)
                 tracer.emit("tool_call", step=step, tool=fn, args=args,
                             result=result, elapsed_ms=tool_ms)
