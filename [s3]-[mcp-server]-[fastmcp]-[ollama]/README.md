@@ -12,7 +12,7 @@ The LLM logic lives in the **client**, not here. This server is purely the tool 
 | Invocation | In-process function call | JSON-RPC over stdio transport |
 | Client coupling | LangGraph only | Any MCP-compatible client |
 | Data exposed | Tools only | Tools + Resources |
-| LLM routing | LangGraph `create_react_agent` | Client's choice |
+| LLM routing | LangChain `create_agent` | Client's choice |
 
 The diff in tool code is literally just the import and decorator — the function bodies are identical.
 

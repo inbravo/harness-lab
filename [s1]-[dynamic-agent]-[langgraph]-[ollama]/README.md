@@ -48,7 +48,7 @@ flowchart LR
 | Evidence | None — reasons from alert text only | Real logs + metrics from data store |
 | LLM calls | 5 (one per step) | 1 reasoning LLM + N tool dispatches |
 | Predictability | Fully deterministic | LLM-guided (may vary per model) |
-| Framework | Raw OpenAI client | LangGraph `create_react_agent` |
+| Framework | Raw OpenAI client | LangChain `create_agent` (runs on LangGraph) |
 
 ## Data store
 
@@ -82,6 +82,11 @@ python agent.py "ALERT: auth-service returning 401 for all requests. Severity: P
 TRACE=1 python agent.py
 ```
 
+```bash
+# hello world: see which tools the model picks on each run
+python check_tool_call_order_variation.py
+```
+
 ## Expected output
 
 ```
@@ -102,7 +107,7 @@ Elapsed: 4.1s
 flowchart TD
     subgraph DA["agent.py — LangGraph dynamic agent"]
         RUN["run(alert)"]
-        BUILD["build_graph() — create_react_agent(llm, tools)"]
+        BUILD["build_graph() — create_agent(llm, tools)"]
         T1["classify_incident @tool"]
         T2["gather_evidence @tool"]
         T3["lookup_runbook @tool"]

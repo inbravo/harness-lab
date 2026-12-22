@@ -10,7 +10,7 @@ hard-coded fifth LLM call.
 
 Pattern  : Dynamic Agent (LangGraph ReAct)
 Step     : S1
-Framework: LangGraph (create_react_agent)
+Framework: LangChain create_agent (runs on LangGraph)
 Backend  : Ollama (local)
 
 Call flow:
@@ -18,7 +18,7 @@ Call flow:
     └─ run(alert, max_steps=15)
           └─ build_graph()
                 └─ get_chat_llm()                       → ChatOllama instance
-                └─ create_react_agent(llm, TOOLS, _SYSTEM) → compiled LangGraph graph
+                └─ create_agent(llm, TOOLS, _SYSTEM) → compiled LangGraph graph
           └─ with BudgetEnforcer(max_steps)
           └─ with tracer.span("s1-dynamic-agent-run")
           └─ graph.invoke(HumanMessage)                 [LangGraph ReAct loop]
