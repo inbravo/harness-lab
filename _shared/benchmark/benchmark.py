@@ -7,22 +7,22 @@ and reports a results table.
 
 Usage:
     # Run all 16 fixtures against the default probe + server
-    python _shared/benchmark.py
+    python _shared/benchmark/benchmark.py
 
     # Run only specific fixtures
-    python _shared/benchmark.py --fixtures FIX-001,FIX-005,FIX-009
+    python _shared/benchmark/benchmark.py --fixtures FIX-001,FIX-005,FIX-009
 
     # Run only one layer
-    python _shared/benchmark.py --layer canonical
+    python _shared/benchmark/benchmark.py --layer canonical
 
     # Custom probe or server
-    python _shared/benchmark.py --probe /path/to/probe.py --server /path/to/server.py
+    python _shared/benchmark/benchmark.py --probe /path/to/probe.py --server /path/to/server.py
 
     # Save full results to JSON
-    python _shared/benchmark.py --out results/benchmark_run.json
+    python _shared/benchmark/benchmark.py --out results/benchmark_run.json
 
     # Quick dry-run (validate fixtures + config, no LLM calls)
-    python _shared/benchmark.py --dry-run
+    python _shared/benchmark/benchmark.py --dry-run
 
 Environment:
     ANTHROPIC_API_KEY   Required for probe to call Claude.

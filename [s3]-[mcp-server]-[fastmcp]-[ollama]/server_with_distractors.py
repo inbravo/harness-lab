@@ -12,13 +12,13 @@ Purpose:
 
 Usage:
     # Run the full benchmark using this server instead of the default:
-    python3 _shared/benchmark.py \\
-        --probe _shared/benchmark_probe_ollama.py \\
+    python3 _shared/benchmark/benchmark.py \\
+        --probe _shared/benchmark/benchmark_probe_ollama.py \\
         --server "[s3]-[mcp-server]-[fastmcp]-[ollama]/server_with_distractors.py"
 
     # Compare clean vs. distractor D2 scores:
-    python3 _shared/benchmark.py --out results/clean.json
-    python3 _shared/benchmark.py \\
+    python3 _shared/benchmark/benchmark.py --out results/clean.json
+    python3 _shared/benchmark/benchmark.py \\
         --server "[s3]-[mcp-server]-[fastmcp]-[ollama]/server_with_distractors.py" \\
         --out results/distractor.json
 

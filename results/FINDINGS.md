@@ -4,6 +4,51 @@ Evidence ledger — one entry per experiment. Methodology in [BENCHMARK_RADAR.md
 
 ---
 
+## EXP-005 — S4 memory, off and on
+
+**Date:** 2026-12-27  
+**Model:** qwen2.5 (Ollama, temperature 0, seed 7)  
+**Agents:** `[s4]-[episodic-memory]` and `[s4]-[semantic-memory]`  
+**Fixtures:** 8 canonical to learn, 8 distractor and edge-case to test  
+**Runner:** `_shared/benchmark/check_memory_payoff.py` · **Raw results:** `memory_payoff.json` · `memory_payoff.md`
+
+### Results (mean per test alert)
+
+| Arm | D1 | D1 passed | Tokens | Model calls |
+|---|---|---|---|---|
+| Episodic, memory off | 0.681 | 4/8 | 1,572 | 2.2 |
+| Episodic, memory on | 0.504 | 3/8 | 2,250 | 2.5 |
+| Runbook, off | 0.681 | 4/8 | 1,683 | 2.4 |
+| Runbook, on | 0.655 | 5/8 | 2,071 | 2.6 |
+
+### Findings
+
+**F1 — Unchecked episodic memory lowered quality and raised cost.**
+D1 fell by 0.18 and tokens rose 43%. The agent's own canonical answers were what it remembered, and only 3 of 8 had passed.
+
+**F2 — A wrong memory is repeated.**
+On FIX-010 the memory-on answer matched the stored FIX-003 answer (D1 0.00) almost word for word, and fell from 0.625 to 0.083.
+
+**F3 — Runbook retrieval shows no clear gain.**
+One more alert passed, mean D1 was slightly lower, tokens rose 23%. The closest runbook is used even when none fits: 6 of the 8 test alerts got the network runbook.
+
+### Limits
+
+8 test alerts, one run each, one local model. D1 is keyword coverage, so a difference of one pass means little.
+
+### Changes made before measuring
+
+Both agents must now answer after six tool calls, a repeated call or an empty reply; both read the shared incident store; episodic recall puts the same service first.
+
+### Next experiments suggested
+
+| ID | What to test | Expected signal |
+|---|---|---|
+| EXP-006 | Store only checked answers (verified or high-scoring) | Does episodic memory then beat memory off? |
+| EXP-007 | Similarity cut-off for runbooks | Does quality hold while tokens drop? |
+
+---
+
 ## EXP-001 — MCPAgentBench Distractor Condition
 
 **Date:** 2026-12-12  

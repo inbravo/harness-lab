@@ -20,8 +20,8 @@ Usage:
     OLLAMA_MODEL=qwen2.5:latest python benchmark_probe_ollama.py "ALERT: ..." FIX-001
 
 Run via benchmark.py:
-    python3 _shared/benchmark.py --probe _shared/benchmark_probe_ollama.py
-    python3 _shared/benchmark.py --probe _shared/benchmark_probe_ollama.py --layer canonical
+    python3 _shared/benchmark/benchmark.py --probe _shared/benchmark/benchmark_probe_ollama.py
+    python3 _shared/benchmark/benchmark.py --probe _shared/benchmark/benchmark_probe_ollama.py --layer canonical
 
 Call flow:
     __main__

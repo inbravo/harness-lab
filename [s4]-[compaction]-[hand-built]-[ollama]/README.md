@@ -5,9 +5,11 @@ Production harnesses (7 of 11) manage long conversations by calling the LLM to s
 | Strategy | When tokens > threshold | Information preserved |
 |---|---|---|
 | truncate | Drop oldest messages | Partial — recent turns only |
-| summarise | LLM condenses history → compact summary → continue | Full — no information dropped |
+| summarise | LLM condenses history → compact summary → continue | Older turns as a summary; detail can be lost |
 
-The token threshold is intentionally small (`MAX_TOKENS = 4096`, compact at 70%) to trigger compaction within the 8-turn session.
+At the default (`MAX_TOKENS = 4096`, compact at 70%, so 2,867 tokens) **compaction does not trigger**: the history
+ends near 1,550 estimated tokens. To see it, set `MAX_TOKENS = 1500` in `agent.py`. The size is checked at the
+start of each turn.
 
 ## Compaction event
 
@@ -57,26 +59,27 @@ python agent.py --mode both             # compare results
 python agent.py --show-compaction       # print each compaction event
 ```
 
-**Output (both mode):**
+**Output (both mode), with `MAX_TOKENS = 1500`, `llama3.1:8b`, one run on 2026-12-27:**
+
 ```
 ── Compaction mode: SUMMARISE ──
 Turns completed   : 8
-Compaction events : 2
-Final messages    : 6
-Final token est.  : 980
+Compaction events : 1
+Final messages    : 11
+Final token est.  : 685
 
 ── Compaction mode: TRUNCATE ──
 Turns completed   : 8
-Compaction events : 3
-Final messages    : 5
-Final token est.  : 820
+Compaction events : 2
+Final messages    : 27
+Final token est.  : 1233
 ```
 
 ## What to look for
 
 - How many compaction events fire for each strategy?
 - With `--show-compaction`: read the generated summaries. Do they preserve the key facts?
-- Try setting `MAX_TOKENS = 2048` — does the agent still produce coherent answers across all 8 turns?
+- With the lower limit, does the agent still answer correctly about incidents from the early turns?
 
 ## Pattern
 

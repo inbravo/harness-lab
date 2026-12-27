@@ -236,7 +236,8 @@ flowchart LR
 
 **Quality benchmark:** GAIA (requires memory across multi-step tasks); custom retrieval precision/recall
 **Cost signal:** tokens saved through cache hits vs retrieval overhead; context window reduction per run
-**Notes:** No dedicated eval for memory quality vs cost tradeoff. Retrieval precision/recall not measured.
+**Runner:** `_shared/benchmark/check_memory_payoff.py` runs episodic and semantic memory off and on, scoring D1 with model calls, tokens and seconds. Results: `results/memory_payoff.md`.
+**Notes:** Retrieval precision/recall is not measured. Scratchpad and compaction have no runner.
 
 ---
 

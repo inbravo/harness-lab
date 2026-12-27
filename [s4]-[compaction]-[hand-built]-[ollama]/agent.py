@@ -4,19 +4,18 @@ agent.py — S4: Context Compaction with LLM Summarisation (hand-built, Ollama)
 Production harnesses (7 of 11, Barbaste et al. 2026) use threshold-triggered LLM
 summarisation to manage long conversations — not truncation, not vector retrieval.
 
-When token count exceeds a threshold (default: 70% of MAX_TOKENS), the harness:
-  1. Takes all messages so far.
-  2. Calls the LLM with a summarisation prompt.
-  3. Replaces the message history with [system, compact_summary, current_turn].
-  4. Continues from the compact state.
+When the history passes the threshold (70% of MAX_TOKENS, checked at the start of
+each turn), the harness does one of two things:
+  summarise : production pattern. The LLM summarises the older messages; the
+              summary and the last KEEP_RECENT messages replace the history.
+  truncate  : naive. The oldest messages are dropped until under the threshold,
+              so information is lost silently.
 
-Contrast with the naive strategy: drop the oldest messages (truncation loses
-information silently) or fail (context overflow crashes the agent).
+--mode takes summarise, truncate or both. run_session() also accepts "none",
+which never compacts.
 
-Three modes demonstrate the difference:
-  truncate   : naive — drop oldest messages when over limit
-  summarise  : production pattern — LLM-compacted summary replaces history
-  no-compact : no management — fails when context overflows
+At the default MAX_TOKENS = 4096 (threshold 2,867) the 8-turn session ends near
+1,550 estimated tokens, so nothing compacts. Set MAX_TOKENS = 1500 to see it.
 
 Pattern  : LLM Summarisation / Lineage Compaction (Barbaste et al. 2026, arXiv 2609.00006, §4)
 Step     : S4
@@ -25,12 +24,11 @@ Backend  : Ollama (local)
 
 Call flow:
     __main__
-    └─ run(multi_turn_session, mode)
-          ├─ for each user_turn:
-          │     └─ if tokens > threshold → compact(messages, mode)
-          │     └─ llm.call(messages)
-          │     └─ handle tool calls → append results
-          └─ return session_summary
+    └─ run_session(mode)
+          └─ for each user turn:
+                └─ if tokens > threshold → _compact_summarise() or _compact_truncate()
+                └─ ReAct loop: LLM call → tool calls → append results
+          (returns turn, compaction, message and token counts)
 
 Usage:
     python agent.py                       # summarise mode (default)
@@ -264,7 +262,8 @@ def run_session(mode: str = "summarise", show_compaction: bool = False, max_step
         max_steps_per_turn: Max ReAct steps per user turn.
 
     Returns:
-        Dict with mode, turns_completed, compaction_count, final_token_estimate.
+        Dict with mode, turns_completed, compaction_count, final_message_count,
+        final_token_estimate.
     """
     system_msg   = {"role": "system", "content": SYSTEM}
     messages     = [system_msg]

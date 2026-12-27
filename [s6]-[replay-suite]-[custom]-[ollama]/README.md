@@ -1,7 +1,11 @@
 # S6 — Replay Suite (custom, Ollama)
 
-Runs all 30 synthetic incidents through the full agent stack (S3 tools + S4 memory + S5 workers).
-Records per-layer pass rate and outputs a Markdown report.
+> **Not built yet.** `replay.py` does not exist. This page describes the plan.
+
+The plan: run all 30 synthetic incidents through the full agent stack (S3 tools + S4 memory + S5 workers),
+record the pass rate for each layer and write a Markdown report.
+
+Example of the intended report. These numbers are made up, not results:
 
 ```
 Replay Suite Results — 2026-11-17
@@ -36,7 +40,7 @@ pass rate]
     style F fill:#666666,stroke:#fff,color:#fff
 ```
 
-> Runs all 30 synthetic incidents through the full stack and reports per-layer pass rates.
+> Planned: all 30 synthetic incidents through the full stack, with a pass rate for each layer.
 
 ## Status
 

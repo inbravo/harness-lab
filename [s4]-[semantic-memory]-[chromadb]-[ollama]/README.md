@@ -1,39 +1,30 @@
 # S4 — Semantic Memory (ChromaDB, Ollama)
 
-Same SQLite episodic memory as `[s4]-[episodic-memory]` but retrieval uses
-ChromaDB + `nomic-embed-text` (Ollama) instead of keyword match.
-
-Runs the same 30-incident replay and compares retrieval quality:
-keyword recall vs. embedding recall vs. no memory baseline.
+Retrieves the runbook closest in meaning to the alert from a ChromaDB collection and adds it to the
+system prompt. Embeddings are ChromaDB's built-in `all-MiniLM-L6-v2`, downloaded on first use.
 
 
 ## Step Diagram
 
 ```mermaid
 flowchart LR
-    A([P1 Alert]) --> B[ReAct Agent]
-    B --> C[nomic-embed-text
-Ollama]
-    C --> D[(ChromaDB
-vector store)]
-    D --> E{Similarity
-threshold?}
-    E -- hit --> F[Retrieve past fix
-from SQLite]
-    E -- miss --> G[Run investigation]
-    F & G --> H([Report])
+    A([P1 Alert]) --> B[Embed the alert]
+    B --> C[(ChromaDB
+5 runbooks)]
+    C --> D[Closest runbook
+added to the prompt]
+    D --> E[ReAct Agent]
+    E --> H([Report])
 
     style A fill:#666666,stroke:#fff,color:#fff
-    style B fill:#4a7ab5,stroke:#fff,color:#fff
-    style C fill:#2e8b6e,stroke:#fff,color:#fff
+    style B fill:#2e8b6e,stroke:#fff,color:#fff
+    style C fill:#7a5ba8,stroke:#fff,color:#fff
     style D fill:#7a5ba8,stroke:#fff,color:#fff
-    style E fill:#c48a1a,stroke:#fff,color:#fff
-    style F fill:#7a5ba8,stroke:#fff,color:#fff
-    style G fill:#4a7ab5,stroke:#fff,color:#fff
+    style E fill:#4a7ab5,stroke:#fff,color:#fff
     style H fill:#666666,stroke:#fff,color:#fff
 ```
 
-> ChromaDB + nomic-embed-text replaces keyword match — retrieval is now semantic similarity.
+> There is no similarity cut-off: the closest runbook is used even when none fits.
 
 ## Files
 
@@ -53,19 +44,21 @@ python agent.py --list-runbooks  # show all indexed runbooks and exit
 python agent.py "ALERT: auth-service returning 401 for all requests. Severity: P1."
 ```
 
-**Output:**
+**Output** (default alert, one run with `qwen2.5` on 2026-12-27, answer shortened):
 
 ```
-Alert: ALERT: payment-api pod restarted 3 times ...
+Alert: ALERT: payment-api pod restarted 3 times. Last exit code 137. Severity: P1.
 
 ── result ──────────────────────────────────────
-FINAL_ANSWER: OOM kill caused by insufficient memory limit
-EVIDENCE: search_logs (keyword=OOM), check_metrics
-PROPOSED_FIX: Increase memory limit from 512Mi to 1Gi
+FINAL_ANSWER: The root cause is memory exhaustion and connection pool exhaustion.
+EVIDENCE: OOM Kill, GC overhead limit exceeded, heap at 98%, connection pool 498/500
+PROPOSED_FIX: Increase the memory limit for payment-api
 
-Runbook retrieved from ChromaDB: Memory Exhaustion / OOM Kill
+Runbook retrieved from ChromaDB: Network / Connection Refused
 Steps: 3  |  Tools: ['search_logs', 'check_metrics']
 ```
+
+The runbook fetched here is the wrong one for exit code 137. The answer came from the logs and metrics.
 
 ## Runbook corpus (5 runbooks seeded on first run)
 
@@ -95,6 +88,23 @@ pip install chromadb
 ```
 
 The ChromaDB collection is persisted at `.chromadb/` inside this folder (created automatically).
+
+## When the loop stops
+
+The agent must answer after six tool calls, after a call it has already made, or after an empty reply.
+It is then called once more without tools. The rule is in `_shared/context/finish_rule.py`.
+Evidence comes from the shared store through `_shared/fixtures/evidence_tools.py`, and the model is the
+lab's reasoning model (`OLLAMA_REASON_MODEL`, default `qwen2.5:latest`).
+
+## Benchmark: memory off and on
+
+From the repo root:
+
+```bash
+python _shared/benchmark/check_memory_payoff.py
+```
+
+Results are written to `results/memory_payoff.md`.
 
 ## Status
 

@@ -1,12 +1,12 @@
 # S4 — Episodic Memory (SQLite, Ollama)
 
 SQLite table of solved incidents. After each run the agent writes:
-`(alert_hash, root_cause, fix, tools_used, quality_score, ts)`
+`(ts, service, category, alert, root_cause, proposed_fix, tools_called)`
 
-On a new alert, retrieves the top-3 most similar past incidents by keyword match
-and injects them into the system prompt as "similar past incidents".
+On a new alert, retrieves up to three past incidents for the same service or
+category, same service first, and adds them to the system prompt.
 
-Compares pass rate with and without memory on the 30-incident replay set.
+To compare quality and cost with memory off and on, see the benchmark below.
 
 
 ## Step Diagram
@@ -33,7 +33,7 @@ episodic store)]
     style H fill:#666666,stroke:#fff,color:#fff
 ```
 
-> SQLite stores alert_hash, root_cause, fix, tools_used, quality_score — keyword match for retrieval.
+> SQLite stores each answered alert; retrieval matches on service or category.
 
 ## Files
 
@@ -46,7 +46,7 @@ episodic store)]
 ```bash
 cd [s4]-[episodic-memory]-[sqlite]-[ollama]
 python agent.py               # first run — no memory yet, stores result
-python agent.py               # second run — recalls first run, faster answer
+python agent.py               # second run — recalls the first run
 ```
 
 ```bash
@@ -82,7 +82,24 @@ CREATE TABLE episodes (
 )
 ```
 
-Retrieval: `WHERE service=? OR category=? ORDER BY ts DESC LIMIT 3` — most recent matching episodes are injected as context into the system prompt before the ReAct loop starts.
+Retrieval: `WHERE service=? OR category=? ORDER BY service=? DESC, ts DESC LIMIT 3` — matching episodes, same service first, are injected as context into the system prompt before the ReAct loop starts.
+
+## When the loop stops
+
+The agent must answer after six tool calls, after a call it has already made, or after an empty reply.
+It is then called once more without tools. The rule is in `_shared/context/finish_rule.py`.
+Evidence comes from the shared store through `_shared/fixtures/evidence_tools.py`, and the model is the
+lab's reasoning model (`OLLAMA_REASON_MODEL`, default `qwen2.5:latest`).
+
+## Benchmark: memory off and on
+
+From the repo root:
+
+```bash
+python _shared/benchmark/check_memory_payoff.py
+```
+
+Results are written to `results/memory_payoff.md`.
 
 ## Status
 

@@ -1,12 +1,13 @@
 """
 agent.py — S4: ReAct agent with SQLite episodic memory (hand-built, Ollama).
 
-Stores every resolved incident in a local SQLite database. Before starting a new
-investigation, the agent retrieves the most recent similar incidents and uses them
-as context — "I've seen this service fail before."
+Stores every answered incident in a local SQLite database. Before starting a new
+investigation, the agent retrieves past incidents for the same service or category
+and uses them as context — "I've seen this service fail before."
 
 Run twice with the same alert. On the second run, the agent finds the first run
-in memory and may reach the answer faster or with higher confidence.
+in memory. That alone does not make the answer better: answers are stored without
+being checked. See results/memory_payoff.md.
 
 Memory DB: logs/episodes.db (created automatically)
 
@@ -27,7 +28,8 @@ Call flow:
           └─ [inject past incidents into system prompt]
           └─ for step in range(max_steps):           [ReAct loop]
                 └─ client.chat.completions.create(messages, tools)
-                └─ dispatch tool call
+                └─ dispatch tool call              (shared evidence tools)
+                └─ six calls, a repeat or an empty reply → ask for the answer, no tools
                 └─ if FINAL_ANSWER → _store_episode(...)  → SQLite
           └─ return result
 
@@ -62,7 +64,10 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 import _shared.observability.logging_config as logging_config
 logging_config.setup()
 
-from _shared.llm.ollama_client import DEFAULT_MODEL, get_llm
+from _shared.context.finish_rule import FINISH_PROMPT, MAX_TOOL_CALLS, parse_field
+from _shared.fixtures.evidence_tools import DISPATCH, TOOLS
+from _shared.fixtures.incident_store import METRICS
+from _shared.llm.ollama_client import REASON_MODEL, get_llm
 from _shared.llm.safe_tool_call import safe_tool_call
 
 # ── logging ───────────────────────────────────────────
@@ -111,8 +116,8 @@ def _recall_similar(service: str, category: str, limit: int = 3) -> list[dict]:
         with _init_db() as conn:
             rows = conn.execute(
                 "SELECT ts, service, category, root_cause, proposed_fix "
-                "FROM episodes WHERE service=? OR category=? ORDER BY ts DESC LIMIT ?",
-                (service, category, limit),
+                "FROM episodes WHERE service=? OR category=? ORDER BY service=? DESC, ts DESC LIMIT ?",
+                (service, category, service, limit),
             ).fetchall()
         return [{"ts": r[0], "service": r[1], "category": r[2],
                  "root_cause": r[3], "proposed_fix": r[4]} for r in rows]
@@ -136,53 +141,6 @@ def _show_all_episodes() -> None:
     print(f"{'─'*72}\n")
 
 
-# ── tools ─────────────────────────────────────────────
-TOOLS = [
-    {"type": "function", "function": {
-        "name": "search_logs",
-        "description": (
-            "Search the incident log store for lines matching a keyword or error code. "
-            "Returns log lines with timestamps and severity."
-        ),
-        "parameters": {"type": "object",
-                       "properties": {"keyword": {"type": "string"},
-                                      "limit":   {"type": "integer", "default": 10}},
-                       "required": ["keyword"]},
-    }},
-    {"type": "function", "function": {
-        "name": "check_metrics",
-        "description": "Retrieve recent metric values (CPU, memory, error rate) for a service.",
-        "parameters": {"type": "object",
-                       "properties": {"service": {"type": "string"}},
-                       "required": ["service"]},
-    }},
-]
-
-
-def search_logs(keyword: str, limit: int = 10) -> list:
-    store = {
-        "OOM":  [{"ts": "10:01:22Z", "sev": "FATAL", "msg": "OOM Kill: payment-api score 892"},
-                 {"ts": "10:01:18Z", "sev": "WARN",  "msg": "Heap usage 98% in payment-api"}],
-        "137":  [{"ts": "10:01:22Z", "sev": "FATAL", "msg": "Exit code 137 — SIGKILL (OOM)"}],
-        "replication": [{"ts": "10:01:10Z", "sev": "ERROR",
-                         "msg": "Replication lag 45 min on db-primary"}],
-    }
-    for key, lines in store.items():
-        if keyword.lower() in key.lower():
-            return lines[:limit]
-    return [{"msg": f"No logs for '{keyword}'"}]
-
-
-def check_metrics(service: str) -> dict:
-    store = {
-        "payment-api": {"cpu_pct": 97.3, "mem_pct": 96.2, "error_rate_pct": 42.1,
-                        "restarts_last_10m": 3},
-        "db-primary":  {"cpu_pct": 34.1, "connections_active": 498, "connections_max": 500},
-    }
-    return store.get(service, {"error": f"No metrics for '{service}'"})
-
-
-DISPATCH = {"search_logs": search_logs, "check_metrics": check_metrics}
 
 
 # ── classify helper (keyword-based, no LLM) ───────────
@@ -192,25 +150,32 @@ def _quick_classify(alert: str) -> tuple[str, str]:
     category = "database" if any(k in a for k in ["replication", "postgres", "redis", "heap"]) \
                else "deployment" if any(k in a for k in ["deploy", "rollback", "canary"]) \
                else "network"
-    service  = next((s for s in ["payment-api", "db-primary", "auth-service",
-                                 "checkout-service"] if s in a), "unknown")
+    service  = next((s for s in METRICS if s in a), "unknown")
     return service, category
 
 
 # ── public API ────────────────────────────────────────
 
-def run(alert: str, max_steps: int = 20) -> dict:
-    """Run the ReAct + episodic memory loop for a single alert."""
+def run(alert: str, max_steps: int = 20, use_memory: bool = True) -> dict:
+    """
+    Run the ReAct + episodic memory loop for a single alert.
+
+    Args:
+        alert:      the alert text
+        max_steps:  most model calls in the loop
+        use_memory: False skips recall, to compare with and without memory.
+                    The answer is stored either way.
+    """
     log.info("─── s4 / episodic-memory starting ───")
     service, category = _quick_classify(alert)
 
-    past = _recall_similar(service, category)
+    past = _recall_similar(service, category) if use_memory else []
     memory_context = ""
     if past:
         lines = [f"- [{p['ts'][:10]}] {p['service']} / {p['category']}: "
                  f"{p['root_cause']} → fix: {p['proposed_fix']}" for p in past]
         memory_context = (
-            "\n\nPast incidents from memory (most recent first):\n" + "\n".join(lines) +
+            "\n\nPast incidents from memory (same service first):\n" + "\n".join(lines) +
             "\nUse these as context — if the pattern matches, you may need fewer tool calls."
         )
         log.info("recalled %d past episodes for service=%s category=%s",
@@ -219,7 +184,7 @@ def run(alert: str, max_steps: int = 20) -> dict:
         log.info("no past episodes found for service=%s category=%s", service, category)
 
     system = (
-        "You are an incident investigator with access to past incident memory. "
+        "You are an incident investigator. "
         "Use tools to gather evidence, then write:\n"
         "FINAL_ANSWER: <root cause>\nEVIDENCE: <tools used>\nPROPOSED_FIX: <fix>"
         + memory_context
@@ -230,37 +195,47 @@ def run(alert: str, max_steps: int = 20) -> dict:
         {"role": "user",   "content": f"Investigate this alert: {alert}"},
     ]
     tools_called: list[str] = []
-    root_cause = proposed_fix = ""
+    seen: set[str] = set()
+    finishing = False
 
     for step in range(max_steps):
-        resp = client.chat.completions.create(
-            model=DEFAULT_MODEL, messages=messages,
-            tools=TOOLS, tool_choice="auto",
-        )
+        offer = {} if finishing else {"tools": TOOLS, "tool_choice": "auto"}
+        resp = client.chat.completions.create(model=REASON_MODEL, messages=messages, **offer)
         msg = resp.choices[0].message
-        if msg.content and "FINAL_ANSWER:" in msg.content:
-            for line in msg.content.split("\n"):
-                if line.startswith("FINAL_ANSWER:"):
-                    root_cause = line.replace("FINAL_ANSWER:", "").strip()
-                if line.startswith("PROPOSED_FIX:"):
-                    proposed_fix = line.replace("PROPOSED_FIX:", "").strip()
-            _store_episode(service, category, alert, root_cause, proposed_fix, tools_called)
-            return {"result": msg.content, "tools_called": tools_called,
-                    "past_episodes_used": len(past), "steps": step + 1}
-        if msg.tool_calls:
+
+        if msg.tool_calls and not finishing:
             messages.append(msg)
+            repeats = 0
             for tc in msg.tool_calls:
                 fn   = tc.function.name
                 args = json.loads(tc.function.arguments)
                 tools_called.append(fn)
+                repeats += f"{fn} {tc.function.arguments}" in seen
+                seen.add(f"{fn} {tc.function.arguments}")
                 result = safe_tool_call(fn, args, TOOLS, lambda: DISPATCH[fn](**args))
                 log.info("step %02d  %s", step + 1, fn)
                 messages.append({"role": "tool", "tool_call_id": tc.id,
                                  "content": json.dumps(result)})
-        elif msg.content:
-            messages.append({"role": "assistant", "content": msg.content})
+            if repeats == len(msg.tool_calls) or len(tools_called) >= MAX_TOOL_CALLS:
+                finishing = True
+                messages.append({"role": "user", "content": FINISH_PROMPT})
+            continue
 
-    return {"error": "max steps reached", "steps": max_steps,
+        if msg.content and (finishing or "FINAL_ANSWER" in msg.content):
+            root_cause = parse_field(msg.content, "FINAL_ANSWER")
+            _store_episode(service, category, alert, root_cause,
+                           parse_field(msg.content, "PROPOSED_FIX"), tools_called)
+            return {"result": msg.content, "tools_called": tools_called,
+                    "past_episodes_used": len(past), "steps": step + 1}
+        if finishing:
+            break
+        # an empty reply, or text that is not an answer: ask for the answer, without tools
+        if msg.content:
+            messages.append({"role": "assistant", "content": msg.content})
+        messages.append({"role": "user", "content": FINISH_PROMPT})
+        finishing = True
+
+    return {"error": "no answer", "steps": step + 1,
             "tools_called": tools_called, "past_episodes_used": len(past)}
 
 

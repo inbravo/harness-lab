@@ -1,7 +1,10 @@
 # S7 — Eval Gate in CI (GitHub Actions, Ollama)
 
-GitHub Actions workflow that runs the 30-incident replay suite on every PR.
-Fails the PR if quality regresses:
+> **Not built yet.** There is no workflow and no script. The S6 replay suite it depends on is not built either.
+> This page describes the plan.
+
+The plan: a GitHub Actions workflow that runs the 30-incident replay suite on every PR and fails the PR
+if quality regresses:
 
 | Check | Threshold |
 |---|---|
@@ -9,7 +12,7 @@ Fails the PR if quality regresses:
 | Tool selection pass rate | < 85% fails |
 | Any category drop > 10% vs. baseline | fails |
 
-Requires a self-hosted runner with Ollama installed, or a container with Ollama sidecar.
+It will need a self-hosted runner with Ollama installed, or a container with Ollama sidecar.
 
 
 ## Step Diagram
@@ -34,9 +37,9 @@ replay suite]
     style G fill:#b54a4a,stroke:#fff,color:#fff
 ```
 
-> GitHub Actions runs the replay suite on every PR — fails the merge if quality regresses.
+> Planned: GitHub Actions runs the replay suite on every PR and fails the merge if quality regresses.
 
-## Files
+## Planned files
 
 - `.github/workflows/eval_gate.yml` — workflow definition
 - `run_eval_gate.py` — entry point, writes `eval_results.json`

@@ -5,6 +5,7 @@ Provides logs, metrics, runbooks, and deploy history for 8 services across three
 incident categories (network, database, deployment). Consumed by:
   - [s1]-[dynamic-agent]-[langgraph]-[ollama]/agent.py
   - [s3]-[mcp-server]-[fastmcp]-[ollama]/server.py
+  - _shared/fixtures/evidence_tools.py  (tools for the S4 memory agents)
 
 Call flow:
     (data module — no functions)

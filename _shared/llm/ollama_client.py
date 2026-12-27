@@ -190,7 +190,7 @@ DEFAULT_MODEL    = os.getenv("OLLAMA_MODEL",             "llama3.1:8b")       # 
 REASON_MODEL     = os.getenv("OLLAMA_REASON_MODEL",      "qwen2.5:latest")    # multi-step reasoning
 CLASSIFY_MODEL   = os.getenv("OLLAMA_CLASSIFY_MODEL",    "qwen2.5:3b")        # classify / extract / route
 JUDGE_MODEL      = os.getenv("OLLAMA_JUDGE_MODEL",       "qwen2.5:3b")        # LLM judge (S6)
-EMBED_MODEL      = os.getenv("OLLAMA_EMBED_MODEL",       "nomic-embed-text")  # embeddings (S4)
+EMBED_MODEL      = os.getenv("OLLAMA_EMBED_MODEL",       "nomic-embed-text")  # not used yet: S4 semantic memory uses ChromaDB's own model
 
 # ── task → model routing ──────────────────────────────
 # Dial the model down for cheap tasks; reserve the full model for reasoning.

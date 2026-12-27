@@ -29,7 +29,8 @@ Call flow:
           └─ [inject retrieved runbook into system prompt]
           └─ for step in range(max_steps):    [ReAct loop]
                 └─ client.chat.completions.create(messages, tools)
-                └─ dispatch tool call
+                └─ dispatch tool call              (shared evidence tools)
+                └─ six calls, a repeat or an empty reply → ask for the answer, no tools
                 └─ if FINAL_ANSWER → return
 
 Usage:
@@ -60,7 +61,9 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 import _shared.observability.logging_config as logging_config
 logging_config.setup()
 
-from _shared.llm.ollama_client import DEFAULT_MODEL, get_llm
+from _shared.context.finish_rule import FINISH_PROMPT, MAX_TOOL_CALLS
+from _shared.fixtures.evidence_tools import DISPATCH, TOOLS
+from _shared.llm.ollama_client import REASON_MODEL, get_llm
 from _shared.llm.safe_tool_call import safe_tool_call
 
 # ── logging ───────────────────────────────────────────
@@ -173,65 +176,24 @@ def _retrieve_runbook(alert: str, n: int = 1) -> list[dict]:
     return hits
 
 
-# ── tools ─────────────────────────────────────────────
-TOOLS = [
-    {"type": "function", "function": {
-        "name": "search_logs",
-        "description": (
-            "Search the incident log store for lines matching a keyword or error code. "
-            "Returns log lines with timestamps and severity."
-        ),
-        "parameters": {"type": "object",
-                       "properties": {"keyword": {"type": "string"},
-                                      "limit":   {"type": "integer", "default": 10}},
-                       "required": ["keyword"]},
-    }},
-    {"type": "function", "function": {
-        "name": "check_metrics",
-        "description": "Retrieve recent metric values (CPU, memory, error rate) for a service.",
-        "parameters": {"type": "object",
-                       "properties": {"service": {"type": "string"}},
-                       "required": ["service"]},
-    }},
-]
-
-
-def search_logs(keyword: str, limit: int = 10) -> list:
-    store = {
-        "OOM":  [{"ts": "10:01:22Z", "sev": "FATAL", "msg": "OOM Kill: payment-api score 892"},
-                 {"ts": "10:01:18Z", "sev": "WARN",  "msg": "Heap usage 98% in payment-api"}],
-        "137":  [{"ts": "10:01:22Z", "sev": "FATAL", "msg": "Exit code 137 — SIGKILL (OOM)"}],
-        "replication": [{"ts": "10:01:10Z", "sev": "ERROR",
-                         "msg": "Replication lag 45 min on db-primary"}],
-        "401":  [{"ts": "10:01:05Z", "sev": "ERROR", "msg": "401 Unauthorized from auth-service"}],
-    }
-    for key, lines in store.items():
-        if keyword.lower() in key.lower():
-            return lines[:limit]
-    return [{"msg": f"No logs for '{keyword}'"}]
-
-
-def check_metrics(service: str) -> dict:
-    store = {
-        "payment-api": {"cpu_pct": 97.3, "mem_pct": 96.2, "error_rate_pct": 42.1,
-                        "restarts_last_10m": 3},
-        "auth-service": {"cpu_pct": 12.0, "error_rate_pct": 100.0, "restarts_last_10m": 0},
-        "db-primary":   {"cpu_pct": 34.1, "connections_active": 498, "connections_max": 500},
-    }
-    return store.get(service, {"error": f"No metrics for '{service}'"})
-
-
-DISPATCH = {"search_logs": search_logs, "check_metrics": check_metrics}
 
 
 # ── public API ────────────────────────────────────────
 
-def run(alert: str, max_steps: int = 20) -> dict:
-    """Retrieve the most relevant runbook, then run the ReAct loop."""
-    log.info("─── s4 / semantic-memory starting ───")
-    _ensure_runbook_index()
+def run(alert: str, max_steps: int = 20, use_memory: bool = True) -> dict:
+    """
+    Retrieve the most relevant runbook, then run the ReAct loop.
 
-    hits = _retrieve_runbook(alert)
+    Args:
+        alert:      the alert text
+        max_steps:  most model calls in the loop
+        use_memory: False skips retrieval, to compare with and without a runbook.
+    """
+    log.info("─── s4 / semantic-memory starting ───")
+    if use_memory:
+        _ensure_runbook_index()
+
+    hits = _retrieve_runbook(alert) if use_memory else []
     retrieved = hits[0] if hits else None
     if retrieved:
         log.info("retrieved runbook: '%s' (distance=%.3f)",
@@ -243,10 +205,10 @@ def run(alert: str, max_steps: int = 20) -> dict:
         )
     else:
         runbook_context = ""
-        log.warning("no runbook retrieved from ChromaDB")
+        log.info("running without a runbook")
 
     system = (
-        "You are an incident investigator with access to a runbook knowledge base. "
+        "You are an incident investigator. "
         "Use tools to gather evidence, then write:\n"
         "FINAL_ANSWER: <root cause>\nEVIDENCE: <tools used>\nPROPOSED_FIX: <fix>"
         + runbook_context
@@ -257,31 +219,45 @@ def run(alert: str, max_steps: int = 20) -> dict:
         {"role": "user",   "content": f"Investigate this alert: {alert}"},
     ]
     tools_called: list[str] = []
+    seen: set[str] = set()
+    finishing = False
 
     for step in range(max_steps):
-        resp = client.chat.completions.create(
-            model=DEFAULT_MODEL, messages=messages,
-            tools=TOOLS, tool_choice="auto",
-        )
+        offer = {} if finishing else {"tools": TOOLS, "tool_choice": "auto"}
+        resp = client.chat.completions.create(model=REASON_MODEL, messages=messages, **offer)
         msg = resp.choices[0].message
-        if msg.content and "FINAL_ANSWER:" in msg.content:
-            return {"result": msg.content, "tools_called": tools_called,
-                    "retrieved_runbook": retrieved["title"] if retrieved else None,
-                    "steps": step + 1}
-        if msg.tool_calls:
+
+        if msg.tool_calls and not finishing:
             messages.append(msg)
+            repeats = 0
             for tc in msg.tool_calls:
                 fn   = tc.function.name
                 args = json.loads(tc.function.arguments)
                 tools_called.append(fn)
+                repeats += f"{fn} {tc.function.arguments}" in seen
+                seen.add(f"{fn} {tc.function.arguments}")
                 result = safe_tool_call(fn, args, TOOLS, lambda: DISPATCH[fn](**args))
                 log.info("step %02d  %s", step + 1, fn)
                 messages.append({"role": "tool", "tool_call_id": tc.id,
                                  "content": json.dumps(result)})
-        elif msg.content:
-            messages.append({"role": "assistant", "content": msg.content})
+            if repeats == len(msg.tool_calls) or len(tools_called) >= MAX_TOOL_CALLS:
+                finishing = True
+                messages.append({"role": "user", "content": FINISH_PROMPT})
+            continue
 
-    return {"error": "max steps", "steps": max_steps,
+        if msg.content and (finishing or "FINAL_ANSWER" in msg.content):
+            return {"result": msg.content, "tools_called": tools_called,
+                    "retrieved_runbook": retrieved["title"] if retrieved else None,
+                    "steps": step + 1}
+        if finishing:
+            break
+        # an empty reply, or text that is not an answer: ask for the answer, without tools
+        if msg.content:
+            messages.append({"role": "assistant", "content": msg.content})
+        messages.append({"role": "user", "content": FINISH_PROMPT})
+        finishing = True
+
+    return {"error": "no answer", "steps": step + 1,
             "tools_called": tools_called,
             "retrieved_runbook": retrieved["title"] if retrieved else None}
 

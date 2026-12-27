@@ -35,10 +35,10 @@ Note:
 
 Usage:
     pip install datasets
-    python3 _shared/fetch_insurance_fixtures.py                 # sample 50 from test split
-    python3 _shared/fetch_insurance_fixtures.py --split all     # full 510
-    python3 _shared/fetch_insurance_fixtures.py --n 16          # 16 for a minimal fixture set
-    python3 _shared/fetch_insurance_fixtures.py --out /path/to/out.json
+    python3 _shared/fixtures/fetch_insurance_fixtures.py                 # sample 50 from test split
+    python3 _shared/fixtures/fetch_insurance_fixtures.py --split all     # full 510
+    python3 _shared/fixtures/fetch_insurance_fixtures.py --n 16          # 16 for a minimal fixture set
+    python3 _shared/fixtures/fetch_insurance_fixtures.py --out /path/to/out.json
 
 Call flow:
     __main__

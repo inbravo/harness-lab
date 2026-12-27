@@ -109,7 +109,6 @@ Pull the models you need:
 ```bash
 ollama pull qwen2.5:latest        # best tool-call accuracy in this repo
 ollama pull llama3.1:8b           # lighter alternative
-ollama pull nomic-embed-text      # embeddings (S4 semantic memory only)
 ```
 
 Run the first working example:
@@ -364,7 +363,7 @@ See [BENCHMARK_RADAR.md](BENCHMARK_RADAR.md) for the landscape of open benchmark
 | S1 | D1 · D4 | D2 D3 not measurable before tools introduced |
 | S2 | D1 · D4 · D5p | No systematic pass^k harness |
 | S3 | D1 · D2 · **D3** | D3 now wired via golden fixtures |
-| S4 | D1 · D5p | No retrieval precision/recall grader |
+| S4 | D1 · D5p | Memory off/on runner: `check_memory_payoff.py` · no retrieval precision/recall grader |
 | S5 | D1 · D4 | No parallelisation efficiency metric |
 | S6 | D1 · D2 | D3 grader (P1) · D5 harness (P2) |
 | S7 | D6 · D-cost · gates D1 | No BFCL safety-track CI integration |
@@ -379,9 +378,11 @@ _shared/
 │   └── ollama_client.py          # get_llm() + model_for(task) — task-tiered model selection
 ├── context/
 │   ├── budget.py                 # BudgetEnforcer — step, time, cost + consecutive failure cap (HardStop)
-│   └── context_pruner.py        # prune_tool_outputs() — truncate stale tool results to prevent loop bloat
+│   ├── context_pruner.py        # prune_tool_outputs() — truncate stale tool results to prevent loop bloat
+│   └── finish_rule.py           # when an agent loop must stop calling tools and answer
 ├── fixtures/
 │   ├── incident_store.py         # 8 synthetic services: logs, metrics, runbooks, deploy history
+│   ├── evidence_tools.py         # search_logs and check_metrics over the incident store
 │   ├── incident_generator.py     # 30 synthetic incidents, deterministic seed
 │   ├── golden_fixtures.json      # 16 benchmark scenarios (8 canonical · 5 distractor · 3 edge-case)
 │   ├── fixture_schema.json       # JSON Schema — field-level validation
@@ -394,7 +395,8 @@ _shared/
     ├── grader.py                 # tool / argument / answer graders (S1–S2 tool names)
     ├── benchmark_probe.py        # Anthropic-backed trace-emitting agent
     ├── benchmark_probe_ollama.py # Ollama-backed trace-emitting agent
-    └── benchmark.py             # fixture runner: load → probe → score → report
+    ├── benchmark.py             # fixture runner: load → probe → score → report
+    └── check_memory_payoff.py   # S4 memory off and on: quality and cost
 ```
 
 ---
@@ -416,4 +418,3 @@ _shared/
 | `qwen2.5:latest` | Main agent | Best tool-call accuracy of available local models |
 | `llama3.1:8b` | Main agent (lighter) | Good tool-call support, lower memory |
 | `qwen2.5:3b` | LLM judge in S6 | Cheaper; sufficient for grading |
-| `nomic-embed-text` | Embeddings in S4 | Semantic memory retrieval |

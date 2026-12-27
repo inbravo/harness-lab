@@ -1,10 +1,10 @@
 # S4 — Scratchpad Memory (hand-built, Ollama)
 
-In-context scratchpad: the agent appends observations to a running JSON block in the system prompt.
-When the scratchpad exceeds 1000 tokens, a compaction step drops resolved observations and
-keeps only open questions and confirmed facts.
+In-context scratchpad: the agent has two extra tools to write notes to itself and read them back
+during one investigation.
 
-Demonstrates working memory management without any external store.
+Demonstrates working memory without any external store. The notes are kept in full: there is no
+compaction step. For compaction, see `[s4]-[compaction]`.
 
 
 ## Step Diagram
@@ -12,27 +12,23 @@ Demonstrates working memory management without any external store.
 ```mermaid
 flowchart TD
     A([P1 Alert]) --> B[ReAct Agent]
-    B --> C[Scratchpad
-in system prompt]
-    C --> D{> 1000 tokens?}
-    D -- No --> E[Append observation]
-    D -- Yes --> F[Compact: drop resolved
-keep open + confirmed]
-    E & F --> G{Done?}
-    G -- No --> B
-    G -- Yes --> H([Report])
+    B --> C{Next action}
+    C -- write_scratchpad --> D[Notes held in a Python list]
+    C -- read_scratchpad --> D
+    C -- search_logs / check_metrics --> E[Evidence]
+    D --> B
+    E --> B
+    C -- FINAL_ANSWER --> H([Report])
 
     style A fill:#666666,stroke:#fff,color:#fff
     style B fill:#4a7ab5,stroke:#fff,color:#fff
-    style C fill:#7a5ba8,stroke:#fff,color:#fff
-    style D fill:#c48a1a,stroke:#fff,color:#fff
-    style E fill:#7a5ba8,stroke:#fff,color:#fff
-    style F fill:#7a5ba8,stroke:#fff,color:#fff
-    style G fill:#c48a1a,stroke:#fff,color:#fff
+    style C fill:#c48a1a,stroke:#fff,color:#fff
+    style D fill:#7a5ba8,stroke:#fff,color:#fff
+    style E fill:#2e8b6e,stroke:#fff,color:#fff
     style H fill:#666666,stroke:#fff,color:#fff
 ```
 
-> In-context scratchpad compacted when it exceeds 1 000 tokens — keeps only open questions and confirmed facts.
+> Whether the agent writes notes at all is the model's choice. Nothing forces it.
 
 ## Files
 
@@ -51,18 +47,23 @@ python agent.py
 python agent.py "ALERT: db-primary replication lag 45 minutes. Severity: P1."
 ```
 
-**Output:**
+## What to expect
 
-```
-── result ──────────────────────────────────────
-FINAL_ANSWER: Replication lag caused by high write throughput on db-primary ...
-EVIDENCE: search_logs, check_metrics, write_scratchpad (×2)
-PROPOSED_FIX: Throttle writes or add replica capacity
+Default alert, one run each, 2026-12-27:
 
-── scratchpad (what the agent wrote to itself) ─
-  1. Hypothesis: replication lag due to write volume — check metrics
-  2. Confirmed: connections_active 498/500 — write saturation confirmed
+| Model | What happened |
+|---|---|
+| `llama3.1:8b` (default) | Wrote a note and answered without checking logs or metrics |
+| `qwen2.5` | Checked logs and metrics and answered in 5 steps, without writing a note |
+| `qwen2.5`, second run | Same checks, then no answer within 20 steps |
+
+To use `qwen2.5`:
+
+```bash
+OLLAMA_MODEL=qwen2.5:latest python agent.py
 ```
+
+This example has no stop rule yet. The one in `_shared/context/finish_rule.py` is used by the two memory examples.
 
 ## How the scratchpad works
 
