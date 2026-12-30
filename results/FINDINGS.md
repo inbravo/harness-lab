@@ -4,6 +4,56 @@ Evidence ledger — one entry per experiment. Methodology in [BENCHMARK_RADAR.md
 
 ---
 
+## EXP-007 — S3 backend swap and prompt matrix
+
+**Date:** 2026-12-30  
+**Models:** qwen2.5, llama3.1:8b, gemma4:12b (Ollama, temperature 0, seed 7; gemma with thinking off)  
+**Agents:** `[s3]-[backend-swap]` and `[s3]-[prompt-matrix]`, one shared loop  
+**Fixtures:** 8 canonical to choose layouts, 8 distractor and edge-case to test  
+**Raw results:** `backend_swap.json` · `prompt_matrix.json`
+
+### Results (test alerts)
+
+| Model | Shared prompt D1 | Passed | Own layout | Own D1 | Passed |
+|---|---|---|---|---|---|
+| qwen2.5 | 0.565 | 2/8 | xml | 0.659 | 4/8 |
+| llama3.1:8b | 0.461 | 1/8 | plain | 0.461 | 1/8 |
+| gemma4:12b | 0.743 | 4/8 | plain | 0.743 | 4/8 |
+
+### Findings
+
+**F1 — The model mattered more than the layout.** Mean D1 spans 0.46 to 0.74 across models on the same prompt.
+
+**F2 — Only qwen2.5 got a layout other than plain,** and its margin on the learning alerts was small (0.467 against 0.423). On the test alerts 4 improved, 2 got worse and 2 did not change.
+
+**F3 — llama3.1:8b made one tool call on every test alert,** although the prompt asks for logs and metrics.
+
+### Limits
+
+8 test alerts, one run each. D1 is keyword coverage. Only the prompt layout varied, not the tool format.
+
+---
+
+## EXP-006 — S4 prompt caching
+
+**Date:** 2026-12-30  
+**Models:** qwen2.5 and llama3.1:8b (Ollama, temperature 0, seed 7)  
+**Agent:** `[s4]-[prompt-caching]` · **Raw results:** `prompt_caching_*.json`
+
+| Layout | Prompt reading, qwen2.5 | Prompt reading, llama3.1:8b |
+|---|---|---|
+| Same start every call | 0.17 s | 0.19 s |
+| Changing line at the top | 12.54 s | 11.82 s |
+| Changing line at the end | 0.33 s | 0.34 s |
+
+**F1 — A changing first line made the whole prompt be read again.** The token count Ollama reports did not change, so only time shows it.
+
+### Limits
+
+Calls one after another on one machine. No money saving is measured: local tokens have no price.
+
+---
+
 ## EXP-005 — S4 memory, off and on
 
 **Date:** 2026-12-27  
@@ -44,8 +94,8 @@ Both agents must now answer after six tool calls, a repeated call or an empty re
 
 | ID | What to test | Expected signal |
 |---|---|---|
-| EXP-006 | Store only checked answers (verified or high-scoring) | Does episodic memory then beat memory off? |
-| EXP-007 | Similarity cut-off for runbooks | Does quality hold while tokens drop? |
+| EXP-008 | Store only checked answers (verified or high-scoring) | Does episodic memory then beat memory off? |
+| EXP-009 | Similarity cut-off for runbooks | Does quality hold while tokens drop? |
 
 ---
 

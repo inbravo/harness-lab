@@ -1,0 +1,131 @@
+{
+ "model": "qwen2.5:latest",
+ "date": "2026-12-30",
+ "summary": [
+  {
+   "layout": "stable",
+   "prompt_tokens": 2604,
+   "prompt_seconds": 0.17,
+   "total_seconds": 2.02
+  },
+  {
+   "layout": "stamp_first",
+   "prompt_tokens": 2626,
+   "prompt_seconds": 12.54,
+   "total_seconds": 14.31
+  },
+  {
+   "layout": "stamp_last",
+   "prompt_tokens": 2625,
+   "prompt_seconds": 0.33,
+   "total_seconds": 2.05
+  }
+ ],
+ "calls": [
+  {
+   "layout": "stable",
+   "call": 1,
+   "prompt_tokens": 2602,
+   "prompt_seconds": 11.72,
+   "total_seconds": 16.981
+  },
+  {
+   "layout": "stable",
+   "call": 2,
+   "prompt_tokens": 2606,
+   "prompt_seconds": 0.171,
+   "total_seconds": 2.169
+  },
+  {
+   "layout": "stable",
+   "call": 3,
+   "prompt_tokens": 2613,
+   "prompt_seconds": 0.305,
+   "total_seconds": 2.298
+  },
+  {
+   "layout": "stable",
+   "call": 4,
+   "prompt_tokens": 2600,
+   "prompt_seconds": 0.166,
+   "total_seconds": 1.725
+  },
+  {
+   "layout": "stable",
+   "call": 5,
+   "prompt_tokens": 2602,
+   "prompt_seconds": 0.168,
+   "total_seconds": 1.868
+  },
+  {
+   "layout": "stamp_first",
+   "call": 1,
+   "prompt_tokens": 2624,
+   "prompt_seconds": 12.242,
+   "total_seconds": 14.077
+  },
+  {
+   "layout": "stamp_first",
+   "call": 2,
+   "prompt_tokens": 2628,
+   "prompt_seconds": 12.642,
+   "total_seconds": 14.699
+  },
+  {
+   "layout": "stamp_first",
+   "call": 3,
+   "prompt_tokens": 2635,
+   "prompt_seconds": 12.706,
+   "total_seconds": 14.67
+  },
+  {
+   "layout": "stamp_first",
+   "call": 4,
+   "prompt_tokens": 2622,
+   "prompt_seconds": 12.432,
+   "total_seconds": 13.941
+  },
+  {
+   "layout": "stamp_first",
+   "call": 5,
+   "prompt_tokens": 2624,
+   "prompt_seconds": 12.423,
+   "total_seconds": 13.479
+  },
+  {
+   "layout": "stamp_last",
+   "call": 1,
+   "prompt_tokens": 2623,
+   "prompt_seconds": 0.334,
+   "total_seconds": 2.376
+  },
+  {
+   "layout": "stamp_last",
+   "call": 2,
+   "prompt_tokens": 2627,
+   "prompt_seconds": 0.329,
+   "total_seconds": 2.303
+  },
+  {
+   "layout": "stamp_last",
+   "call": 3,
+   "prompt_tokens": 2634,
+   "prompt_seconds": 0.333,
+   "total_seconds": 2.274
+  },
+  {
+   "layout": "stamp_last",
+   "call": 4,
+   "prompt_tokens": 2621,
+   "prompt_seconds": 0.322,
+   "total_seconds": 1.817
+  },
+  {
+   "layout": "stamp_last",
+   "call": 5,
+   "prompt_tokens": 2623,
+   "prompt_seconds": 0.326,
+   "total_seconds": 1.723
+  }
+ ]
+}

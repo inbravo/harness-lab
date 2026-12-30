@@ -205,17 +205,21 @@ _TASK_MODEL: dict[str, str] = {
 
 # ── public API ────────────────────────────────────────
 
-def get_llm() -> OpenAI:
-    """Return an OpenAI client wired to the local Ollama endpoint.
+def get_llm(base_url: str | None = None, api_key: str = "ollama") -> OpenAI:
+    """Return an OpenAI client, wired to the local Ollama endpoint unless told otherwise.
 
     When LLM_LOG=1 is set, returns a LoggingClient that logs every
     chat.completions.create call at INFO level on the "harness.llm" logger.
     LLM_LOG_CHARS controls the per-message truncation length (default 120).
 
+    Args:
+        base_url: another OpenAI-compatible endpoint. Default: OLLAMA_BASE_URL.
+        api_key:  key for that endpoint. Ollama ignores it.
+
     Returns:
         LoggingClient (LLM_LOG=1) or plain OpenAI client (default).
     """
-    client = OpenAI(base_url=OLLAMA_BASE_URL, api_key="ollama")
+    client = OpenAI(base_url=base_url or OLLAMA_BASE_URL, api_key=api_key)
     return LoggingClient(client) if _LLM_LOG else client
 
 

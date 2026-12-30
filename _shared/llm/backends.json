@@ -1,0 +1,10 @@
+{
+  "default": "qwen",
+  "compare": ["qwen", "llama", "gemma"],
+  "backends": {
+    "qwen":   {"model": "qwen2.5:latest"},
+    "llama":  {"model": "llama3.1:8b"},
+    "gemma":  {"model": "gemma4:12b",  "params": {"reasoning_effort": "none"}},
+    "qwen35": {"model": "qwen3.5:9b",  "params": {"reasoning_effort": "none"}}
+  }
+}

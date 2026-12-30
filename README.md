@@ -109,6 +109,7 @@ Pull the models you need:
 ```bash
 ollama pull qwen2.5:latest        # best tool-call accuracy in this repo
 ollama pull llama3.1:8b           # lighter alternative
+ollama pull gemma4:12b            # only for the backend swap and prompt matrix
 ```
 
 Run the first working example:
@@ -185,8 +186,8 @@ Full learning path with example links:
 |---|---|
 | S1 | [fixed-pipeline]([s1]-[fixed-pipeline]-[hand-built]-[ollama]/) · [dynamic-agent]([s1]-[dynamic-agent]-[langgraph]-[ollama]/) · [decomposition]([s1]-[decomposition]-[hand-built]-[ollama]/) |
 | S2 | [react-loop]([s2]-[react-loop]-[hand-built]-[ollama]/) · [failure-modes]([s2]-[failure-modes]-[hand-built]-[ollama]/) · [loop-tracing]([s2]-[loop-tracing]-[hand-built]-[ollama]/) · [content-taint]([s2]-[content-taint]-[hand-built]-[ollama]/) |
-| S3 | [tool-design]([s3]-[tool-design]-[hand-built]-[ollama]/) · [mcp-server]([s3]-[mcp-server]-[mcp-python]-[ollama]/) · [mcp-client]([s3]-[mcp-client]-[langgraph]-[ollama]/) · [deferred-tools]([s3]-[deferred-tools]-[hand-built]-[ollama]/) · [skills-pattern]([s3]-[skills-pattern]-[hand-built]-[ollama]/) |
-| S4 | [scratchpad]([s4]-[scratchpad]-[hand-built]-[ollama]/) · [episodic-memory]([s4]-[episodic-memory]-[sqlite]-[ollama]/) · [semantic-memory]([s4]-[semantic-memory]-[chromadb]-[ollama]/) · [compaction]([s4]-[compaction]-[hand-built]-[ollama]/) |
+| S3 | [tool-design]([s3]-[tool-design]-[hand-built]-[ollama]/) · [mcp-server]([s3]-[mcp-server]-[mcp-python]-[ollama]/) · [mcp-client]([s3]-[mcp-client]-[langgraph]-[ollama]/) · [deferred-tools]([s3]-[deferred-tools]-[hand-built]-[ollama]/) · [skills-pattern]([s3]-[skills-pattern]-[hand-built]-[ollama]/) · [backend-swap]([s3]-[backend-swap]-[hand-built]-[ollama]/) · [prompt-matrix]([s3]-[prompt-matrix]-[hand-built]-[ollama]/) |
+| S4 | [scratchpad]([s4]-[scratchpad]-[hand-built]-[ollama]/) · [episodic-memory]([s4]-[episodic-memory]-[sqlite]-[ollama]/) · [semantic-memory]([s4]-[semantic-memory]-[chromadb]-[ollama]/) · [compaction]([s4]-[compaction]-[hand-built]-[ollama]/) · [prompt-caching]([s4]-[prompt-caching]-[hand-built]-[ollama]/) |
 | S5 | [orchestrator-worker]([s5]-[orchestrator-worker]-[langgraph]-[ollama]/) · [parallel-workers]([s5]-[parallel-workers]-[crewai]-[ollama]/) · [worker-briefs]([s5]-[worker-briefs]-[hand-built]-[ollama]/) |
 | S6 | [tool-grader]([s6]-[tool-grader]-[code]-[ollama]/) · [answer-grader]([s6]-[answer-grader]-[llm-judge]-[ollama]/) · [replay-suite]([s6]-[replay-suite]-[custom]-[ollama]/) · [outer-verify]([s6]-[outer-verify]-[hand-built]-[ollama]/) |
 | S7 | [budget-enforcer]([s7]-[budget-enforcer]-[hand-built]-[ollama]/) · [approval-gate]([s7]-[approval-gate]-[hand-built]-[ollama]/) · [tracing]([s7]-[tracing]-[jsonl]-[ollama]/) · [eval-gate]([s7]-[eval-gate]-[ci]-[ollama]/) · [policy-as-code]([s7]-[policy-as-code]-[hand-built]-[ollama]/) · `model_for(task)` · `HardStop` · `prune_tool_outputs()` |
@@ -375,11 +376,15 @@ See [BENCHMARK_RADAR.md](BENCHMARK_RADAR.md) for the landscape of open benchmark
 ```
 _shared/
 ├── llm/
-│   └── ollama_client.py          # get_llm() + model_for(task) — task-tiered model selection
+│   ├── ollama_client.py          # get_llm() + model_for(task) — task-tiered model selection
+│   ├── backends.json             # model, endpoint and request fields per backend
+│   └── backends.py               # load_backend(name) from that file
 ├── context/
 │   ├── budget.py                 # BudgetEnforcer — step, time, cost + consecutive failure cap (HardStop)
 │   ├── context_pruner.py        # prune_tool_outputs() — truncate stale tool results to prevent loop bloat
-│   └── finish_rule.py           # when an agent loop must stop calling tools and answer
+│   ├── finish_rule.py           # when an agent loop must stop calling tools and answer
+│   ├── investigate_loop.py      # one ReAct loop, so only the model or prompt changes
+│   └── prompt_layouts.py        # the same prompt as plain, markdown and XML
 ├── fixtures/
 │   ├── incident_store.py         # 8 synthetic services: logs, metrics, runbooks, deploy history
 │   ├── evidence_tools.py         # search_logs and check_metrics over the incident store
@@ -396,7 +401,8 @@ _shared/
     ├── benchmark_probe.py        # Anthropic-backed trace-emitting agent
     ├── benchmark_probe_ollama.py # Ollama-backed trace-emitting agent
     ├── benchmark.py             # fixture runner: load → probe → score → report
-    └── check_memory_payoff.py   # S4 memory off and on: quality and cost
+    ├── check_memory_payoff.py   # S4 memory off and on: quality and cost
+    └── fixture_runs.py          # score runs on the learning and test alerts
 ```
 
 ---
@@ -417,4 +423,5 @@ _shared/
 |---|---|---|
 | `qwen2.5:latest` | Main agent | Best tool-call accuracy of available local models |
 | `llama3.1:8b` | Main agent (lighter) | Good tool-call support, lower memory |
+| `gemma4:12b` | Backend swap and prompt matrix | A third model family; run with thinking off |
 | `qwen2.5:3b` | LLM judge in S6 | Cheaper; sufficient for grading |

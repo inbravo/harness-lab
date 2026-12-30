@@ -215,10 +215,13 @@ flowchart LR
 | mcp-server (fastmcp) | ✓ | ✓ | — | ✓p | — | — |
 | mcp-server (mcp-python) | ✓ | ✓ | — | — | — | — |
 | mcp-client (langgraph) | ✓ | ✓ | — | ✓ | — | — |
+| backend-swap | ✓ | — | — | — | — | — |
+| prompt-matrix | ✓ | — | — | — | — | — |
 | **golden fixtures** | ✓ | ✓ | **✓** | ✓ | — | — |
 
 **Quality benchmark:** BFCL v4 D2 (tool selection accuracy), MCP-Bench D3 (parameter accuracy)
 **Cost signal:** tokens per tool call; tool selection accuracy rate; failed tool call rate
+**Runners:** `agent.py --compare` in backend-swap and prompt-matrix scores D1, tokens and seconds per model on the 8 test alerts.
 
 **D3 is now wired.** `_shared/fixtures/scoring_rubric.py` provides AST-level parameter accuracy grading for the S3 MCP server. The golden fixture set defines exact expected parameter values derived from `server.py`'s keyword matcher — not from semantic expectation.
 
@@ -226,18 +229,19 @@ flowchart LR
 
 ### S4 — Memory
 
-**Concepts:** scratchpad, episodic memory (SQLite), semantic memory (ChromaDB)
+**Concepts:** scratchpad, episodic memory (SQLite), semantic memory (ChromaDB), prompt caching
 
 | Example | D1 | D2 | D3 | D4 | D5 | D6 |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|
 | scratchpad | ✓p | — | — | ✓p | — | — |
 | episodic-memory (SQLite) | ✓ | — | — | ✓ | ✓p | — |
 | semantic-memory (ChromaDB) | ✓ | — | — | ✓ | — | — |
+| prompt-caching | — | — | — | — | — | — |
 
 **Quality benchmark:** GAIA (requires memory across multi-step tasks); custom retrieval precision/recall
 **Cost signal:** tokens saved through cache hits vs retrieval overhead; context window reduction per run
 **Runner:** `_shared/benchmark/check_memory_payoff.py` runs episodic and semantic memory off and on, scoring D1 with model calls, tokens and seconds. Results: `results/memory_payoff.md`.
-**Notes:** Retrieval precision/recall is not measured. Scratchpad and compaction have no runner.
+**Notes:** Retrieval precision/recall is not measured. Scratchpad and compaction have no runner. Prompt caching is a cost-only example: `agent.py` times prompt reading and scores no quality.
 
 ---
 

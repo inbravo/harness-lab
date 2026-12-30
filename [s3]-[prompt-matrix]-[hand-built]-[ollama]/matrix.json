@@ -1,0 +1,29 @@
+{
+  "qwen": {
+    "model": "qwen2.5:latest",
+    "layout": "xml",
+    "learn_d1": {
+      "plain": 0.423,
+      "markdown": 0.362,
+      "xml": 0.467
+    }
+  },
+  "llama": {
+    "model": "llama3.1:8b",
+    "layout": "plain",
+    "learn_d1": {
+      "plain": 0.538,
+      "markdown": 0.449,
+      "xml": 0.415
+    }
+  },
+  "gemma": {
+    "model": "gemma4:12b",
+    "layout": "plain",
+    "learn_d1": {
+      "plain": 0.873,
+      "markdown": 0.796,
+      "xml": 0.867
+    }
+  }
+}
